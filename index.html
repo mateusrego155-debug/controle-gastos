@@ -90,6 +90,13 @@ button:active{transform:scale(.96)}
 .cx.arrasta{transition:none;cursor:grabbing}
 .cx small{display:none}
 .anima .cx{animation:sobe .45s ease backwards}
+.det{background:#0e211a;border-radius:20px;padding:14px;margin-top:6px}
+.det .cab{display:flex;align-items:center;gap:10px}
+.det .cab .nm{flex:1}.det .cab small{display:block;color:var(--muted);font-size:12px}
+.det .seta{min-height:36px;width:36px;padding:0;border-radius:50%;font-size:18px}
+.det .val{font-size:30px;font-weight:600;margin:10px 0 8px}
+.det .bar{height:8px}
+.det .bar i{background:#fff}
 .dica{font-size:12px;color:var(--muted);text-align:center;margin-top:10px}
 .dia{font-size:13px;color:var(--muted);margin:14px 0 2px}
 .sonho{border-radius:22px;padding:16px;background:linear-gradient(160deg,#1b4a37,#12271e);position:relative}
@@ -134,7 +141,7 @@ button:active{transform:scale(.96)}
 </div>
 
 <div data-aba="cartoes" hidden>
-  <section class="card"><h2>Todos os cartões numa tela só</h2><div id="cartoes" class="carteira"></div></section>
+  <section class="card"><h2>Todos os cartões numa tela só</h2><div id="cartoes" class="carteira"></div><div id="cartDet"></div></section>
   <section class="card" aria-labelledby="hMeta">
     <h2 id="hMeta">Sonho com data marcada</h2>
     <div id="meta"></div>
@@ -217,7 +224,7 @@ const CATS = [
 ];
 const FORMAS = [['pix','Pix / débito'],['dinheiro','Dinheiro'],['nubank','Nubank'],['inter','Inter'],['bradesco','Bradesco'],['picpay','PicPay']];
 const CARTAO = new Set(['nubank','inter','bradesco','picpay']);
-const DEF = {salario:1600, anterior:{}, sheetUrl:'', token:'', meta:{nome:'', alvo:0, guardado:0, fim:''}, tetos:{comida:350, gasolina:250, transporte:100, compras:150, saude:100, lazer:100, assinaturas:330, familia:100, igreja:0, outros:100}};
+const DEF = {salario:1600, anterior:{}, sheetUrl:'', token:'', meta:{nome:'', alvo:0, guardado:0, fim:''}, cartoes:{nubank:{limite:0, final:'7054'}, inter:{limite:0, final:'0677'}}, tetos:{comida:350, gasolina:250, transporte:100, compras:150, saude:100, lazer:100, assinaturas:330, familia:100, igreja:0, outros:100}};
 const nomeDe = (lista, id) => (lista.find(x => x[0] === id) || [0, id])[1];
 
 /* ---------- dados guardados no celular ---------- */
@@ -225,7 +232,7 @@ const LS = 'controle-gastos.v1';
 let cfg = structuredClone(DEF), txs = [], plan = {}, mes = hoje().slice(0, 7), apagar = null, base = '', falando = false, sincronizando = false;
 try {
   const g = JSON.parse(localStorage.getItem(LS) || '{}');
-  cfg = {...DEF, ...(g.cfg || {}), tetos:{...DEF.tetos, ...((g.cfg || {}).tetos || {})}}; txs = g.txs || []; plan = g.plan || {};
+  cfg = {...DEF, ...(g.cfg || {}), tetos:{...DEF.tetos, ...((g.cfg || {}).tetos || {})}, cartoes:{...DEF.cartoes, ...((g.cfg || {}).cartoes || {})}}; txs = g.txs || []; plan = g.plan || {};
 } catch (e) {}
 function guarda() {
   try { localStorage.setItem(LS, JSON.stringify({cfg, txs, plan})); }
@@ -289,7 +296,7 @@ const catNome = id => nomeDe(CATS, id);
 
 /* não refaz um pedaço da tela se o conteúdo é igual: a atualização de 20s não pisca nada */
 (() => {
-  const d = Object.getOwnPropertyDescriptor(Element.prototype, 'innerHTML'), ult = new WeakMap(), ids = new Set(['pizza','tetos','lista','rows','alertas','meta','extTiles','hojeTiles','cartoes']);
+  const d = Object.getOwnPropertyDescriptor(Element.prototype, 'innerHTML'), ult = new WeakMap(), ids = new Set(['pizza','tetos','lista','rows','alertas','meta','extTiles','hojeTiles','cartoes','cartDet']);
   Object.defineProperty(Element.prototype, 'innerHTML', {get: d.get, set(v) { if (ids.has(this.id)) { if (ult.get(this) === v) return; ult.set(this, v); } d.set.call(this, v); }});
 })();
 
@@ -318,8 +325,23 @@ function desenhaCartoes(r, COR) {
   const box = $('#cartoes'), n = ordem.length;
   box.style.height = (150 + PASSO * (n - 1)) + 'px';
   box.innerHTML = ordem.map((id, p) => `<div class="cx" data-c="${id}" style="top:${p * PASSO}px;z-index:${p};background:${COR[id]}"><span>${nomeDe(FORMAS, id)}<small>fatura do mês</small></span><strong class="num">${brl(r.porForma[id] || 0)}</strong></div>`).join('') + '<p class="dica" style="position:absolute;left:0;right:0;top:' + (150 + PASSO * (n - 1) + 8) + 'px">Toque num cartão de trás para trazer ele pra frente</p>';
-  box.style.marginBottom = '40px';
+  box.style.marginBottom = '40px'; detalhe();
 }
+function detalhe() {
+  const r = ultR; if (!r) return;
+  const id = ordem[ordem.length - 1], c = (cfg.cartoes || {})[id] || {}, v = r.porForma[id] || 0, lim = +c.limite || 0;
+  const pc = lim ? Math.min(100, v / lim * 100) : 0;
+  $('#cartDet').innerHTML = `<div class="det"><div class="cab"><button type="button" class="seta" data-seta="-1" aria-label="Cartão anterior">‹</button><div class="nm"><strong>${nomeDe(FORMAS, id)}</strong><small>Cartão de crédito${c.final ? ' · •••• ' + esc(c.final) : ''}</small></div><button type="button" class="seta" data-seta="1" aria-label="Próximo cartão">›</button></div>
+    <div class="muted" style="margin-top:10px">Fatura atual</div><div class="val num">${brl(v)}</div>
+    ${lim ? `<div class="bar"><i style="width:${pc}%"></i></div><div class="muted" style="margin-top:6px">${Math.round(pc)}% do limite de ${brl(lim)} · disponível ${brl(Math.max(0, lim - v))}</div>` : '<div class="muted">Coloque o limite deste cartão em Ajustes para ver a barra e o valor disponível.</div>'}</div>`;
+}
+$('#cartDet').addEventListener('click', e => {
+  const b = e.target.closest('[data-seta]'); if (!b) return;
+  const n = ordem.length;
+  ordem = b.dataset.seta === '1' ? [ordem[n - 1], ...ordem.slice(0, n - 1)] : [...ordem.slice(1), ordem[0]];
+  const box = $('#cartoes'); box.querySelectorAll('.cx').forEach(c => { const p = ordem.indexOf(c.dataset.c); c.style.top = p * PASSO + 'px'; c.style.zIndex = p; });
+  detalhe();
+});
 (function () {
   const box = $('#cartoes'); let el = null, x0 = 0, dx = 0, mexeu = false;
   box.addEventListener('pointerdown', e => {
@@ -338,6 +360,7 @@ function desenhaCartoes(r, COR) {
     if (!frente && !mexeu) ordem = [...ordem.filter(x => x !== id), id];
     el.classList.remove('arrasta'); el.style.transform = ''; el = null; arrastando = false;
     box.querySelectorAll('.cx').forEach(c => { const p = ordem.indexOf(c.dataset.c); c.style.top = p * PASSO + 'px'; c.style.zIndex = p; });
+    detalhe();
   };
   box.addEventListener('pointerup', solta); box.addEventListener('pointercancel', solta);
 })();
@@ -496,6 +519,7 @@ function montaCfg() {
     <label>Valor da meta (R$)<input id="mAlvo" type="number" step="0.01" min="0" value="${(cfg.meta || {}).alvo || 0}"></label>
     <label>Já guardado (R$)<input id="mGuard" type="number" step="0.01" min="0" value="${(cfg.meta || {}).guardado || 0}"></label>
     <label class="full">Prazo da meta<input id="mFim" type="month" value="${(cfg.meta || {}).fim || ''}"></label>
+    ${FORMAS.filter(f => CARTAO.has(f[0])).map(([id, nome]) => { const c = (cfg.cartoes || {})[id] || {}; return `<label>Limite ${esc(nome)} (R$)<input id="l_${id}" type="number" step="0.01" min="0" value="${c.limite || ''}"></label><label>Final do cartão ${esc(nome)}<input id="f_${id}" type="text" inputmode="numeric" maxlength="4" value="${esc(c.final || '')}"></label>`; }).join('')}
     <label class="full">Endereço do script da planilha (termina em /exec)<input id="cUrl" type="url" value="${esc(cfg.sheetUrl)}" placeholder="https://script.google.com/macros/s/.../exec"></label>
     <label class="full">Senha do script<input id="cTok" type="text" autocomplete="off" value="${esc(cfg.token)}"></label>` +
     CATS.map(([id, nome]) => `<label>Teto: ${esc(nome)} (0 = sem teto)<input id="t_${id}" type="number" step="1" min="0" value="${cfg.tetos[id] || 0}"></label>`).join('');
@@ -504,6 +528,7 @@ function salvaCfg() {
   cfg.salario = parseFloat($('#cSal').value) || 0;
   cfg.anterior[mes] = parseFloat($('#cAnt').value) || 0;
   cfg.meta = {nome:$('#mNome').value.trim(), alvo:parseFloat($('#mAlvo').value) || 0, guardado:parseFloat($('#mGuard').value) || 0, fim:$('#mFim').value};
+  cfg.cartoes = {}; FORMAS.filter(f => CARTAO.has(f[0])).forEach(([id]) => cfg.cartoes[id] = {limite:parseFloat($('#l_' + id).value) || 0, final:$('#f_' + id).value.replace(/\D/g, '').slice(0, 4)});
   cfg.sheetUrl = $('#cUrl').value.trim(); cfg.token = $('#cTok').value.trim();
   CATS.forEach(([id]) => cfg.tetos[id] = parseFloat($('#t_' + id).value) || 0);
   guarda(); render(); $('#cfgMsg').textContent = 'Ajustes salvos.'; sincroniza();
