@@ -54,6 +54,27 @@ label{display:grid;gap:4px;font-size:14px;color:var(--muted)}
 .nav div{display:flex;width:100%;max-width:520px}
 .nav button{flex:1;border:0;background:none;border-radius:0;color:var(--muted);min-height:56px}
 .nav button[aria-current="page"]{color:var(--accent);font-weight:600}
+button{transition:transform .12s ease,background .2s ease,color .2s ease}
+button:active{transform:scale(.96)}
+.nav button{transition:color .25s ease}
+.card,.fat{transition:transform .15s ease}
+@keyframes sobe{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes cresce{from{width:0}}
+@keyframes desenha{from{stroke-dasharray:0 100}}
+@keyframes entra{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+@keyframes pulsa{0%,100%{box-shadow:0 0 0 0 rgba(255,138,122,.5)}50%{box-shadow:0 0 0 10px rgba(255,138,122,0)}}
+.anima [data-aba]:not([hidden])>*{animation:sobe .45s cubic-bezier(.2,.8,.2,1) backwards}
+.anima [data-aba]:not([hidden])>*:nth-child(2){animation-delay:.06s}
+.anima [data-aba]:not([hidden])>*:nth-child(3){animation-delay:.12s}
+.anima [data-aba]:not([hidden])>*:nth-child(4){animation-delay:.18s}
+.anima [data-aba]:not([hidden])>*:nth-child(5){animation-delay:.24s}
+.anima .bar i{animation:cresce .8s cubic-bezier(.2,.8,.2,1) .15s backwards}
+.anima .pie circle{animation:desenha .9s ease-out backwards}
+.fat{animation:sobe .4s ease backwards}
+.fat:nth-child(2){animation-delay:.06s}.fat:nth-child(3){animation-delay:.12s}.fat:nth-child(4){animation-delay:.18s}
+#status:not([hidden]){animation:entra .3s ease}
+.mic.on{animation:pulsa 1.2s infinite}
+.li{animation:entra .25s ease backwards}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -239,11 +260,28 @@ function resumo(m) {
 const estado = (gasto, teto) => !teto ? 'ok' : gasto > teto ? 'over' : gasto >= teto * 0.8 ? 'warn' : 'ok';
 const catNome = id => nomeDe(CATS, id);
 
+/* ---------- animações (desligam sozinhas se o celular pedir menos movimento) ---------- */
+const semMovimento = matchMedia('(prefers-reduced-motion:reduce)').matches;
+let tAnima;
+function anima() {
+  if (semMovimento) return;
+  document.body.classList.add('anima'); clearTimeout(tAnima);
+  tAnima = setTimeout(() => document.body.classList.remove('anima'), 1100);
+}
+const ultimo = new WeakMap();
+function contar(el, alvo) {
+  const de = ultimo.get(el) ?? 0; ultimo.set(el, alvo);
+  if (semMovimento || !document.body.classList.contains('anima')) { el.textContent = brl(alvo); return; }
+  const t0 = performance.now(), dur = 700;
+  const passo = t => { const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3); el.textContent = brl(de * (1 - e) + alvo * e); if (k < 1) requestAnimationFrame(passo); else el.textContent = brl(alvo); };
+  requestAnimationFrame(passo);
+}
+
 /* ---------- tela ---------- */
 function render() {
   const r = resumo(mes), [y, mm] = mes.split('-');
   $('#mesLabel').textContent = new Date(+y, +mm - 1, 1).toLocaleDateString('pt-BR', {month:'long', year:'numeric'});
-  const s = $('#saldo'); s.textContent = brl(r.saldo); s.className = 'big num ' + (r.saldo < 0 ? 'bad' : 'ok');
+  const s = $('#saldo'); contar(s, r.saldo); s.className = 'big num ' + (r.saldo < 0 ? 'bad' : 'ok');
   const p = $('#saldoPill'); p.textContent = r.saldo < 0 ? 'No vermelho' : 'No azul'; p.className = 'pill ' + (r.saldo < 0 ? 'bad' : 'ok');
   $('#rows').innerHTML = [
     ['Entradas (salário, saldo anterior e extras)', brl(r.ent)],
@@ -277,7 +315,7 @@ function render() {
   if (atual) {
     const dias = new Date(+y, +mm, 0).getDate() - +agora.slice(8) + 1;
     const h = r.saldo > 0 ? r.saldo / dias : 0;
-    $('#hoje').textContent = brl(h);
+    contar($('#hoje'), h);
     $('#hoje').className = 'num ' + (h > 0 ? 'ok' : 'bad');
     $('#hojeTxt').textContent = r.saldo > 0 ? `Saldo dividido pelos ${dias} ${dias === 1 ? 'dia' : 'dias'} que faltam, hoje incluído.` : 'O mês está no vermelho. Quando entrar dinheiro, o valor do dia aparece aqui.';
   }
@@ -409,10 +447,10 @@ const ABAS = ['inicio', 'cartoes', 'lancar', 'ajustes'];
 function ir(a) {
   ABAS.forEach(x => document.querySelector(`[data-aba="${x}"]`).hidden = x !== a);
   document.querySelectorAll('[data-ir]').forEach(b => b.dataset.ir === a ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
-  scrollTo(0, 0);
+  scrollTo(0, 0); anima(); render();
 }
 document.querySelectorAll('[data-ir]').forEach(b => b.onclick = () => ir(b.dataset.ir));
-const vaiMes = k => { const [y, m] = mes.split('-'), d = new Date(+y, +m - 1 + k, 1); mes = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; render(); montaCfg(); sincroniza(); };
+const vaiMes = k => { const [y, m] = mes.split('-'), d = new Date(+y, +m - 1 + k, 1); mes = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; anima(); render(); montaCfg(); sincroniza(); };
 $('#prev').onclick = () => vaiMes(-1); $('#next').onclick = () => vaiMes(1);
 $('#lista').addEventListener('click', async e => {
   const id = e.target.dataset?.del; if (!id) return;
@@ -441,7 +479,7 @@ if (SR) {
 }
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
-render(); montaCfg(); sincroniza();
+anima(); render(); montaCfg(); sincroniza();
 setInterval(() => { if (!document.hidden) sincroniza(); }, 20000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) sincroniza(); });
 
