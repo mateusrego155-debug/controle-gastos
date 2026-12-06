@@ -584,7 +584,11 @@ if (SR) {
   mic.onclick = () => { if (falando) { rec.stop(); return; } base = $('#texto').value.trim(); try { rec.start(); } catch (e) {} };
 }
 
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator) {
+  const tinha = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (tinha) location.reload(); }); // versão nova assumiu: recarrega uma vez
+}
 render(); montaCfg(); sincroniza();
 setInterval(() => { if (!document.hidden) sincroniza(); }, 20000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) sincroniza(); });
