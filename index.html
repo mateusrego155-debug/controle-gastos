@@ -398,7 +398,7 @@ if (SR) {
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 render(); montaCfg(); sincroniza();
-setInterval(() => { if (!document.hidden) sincroniza(); }, 60000);
+setInterval(() => { if (!document.hidden) sincroniza(); }, 20000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) sincroniza(); });
 
 /* autoverificação da frase falada */
