@@ -3,7 +3,7 @@
  "short_name": "Gastos",
  "start_url": "./",
  "scope": "./",
- "display": "standalone",
+ "display": "fullscreen",
  "orientation": "portrait",
  "background_color": "#0b1a14",
  "theme_color": "#0b1a14",
