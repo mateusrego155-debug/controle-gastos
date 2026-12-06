@@ -169,18 +169,18 @@ const CATS = [
 ];
 const FORMAS = [['pix','Pix / débito'],['dinheiro','Dinheiro'],['nubank','Nubank'],['inter','Inter'],['bradesco','Bradesco'],['picpay','PicPay']];
 const CARTAO = new Set(['nubank','inter','bradesco','picpay']);
-const DEF = {salario:1600, anterior:{}, sheetUrl:'', token:'', apagar:[], tetos:{comida:350, gasolina:250, transporte:100, compras:150, saude:100, lazer:100, assinaturas:330, familia:100, igreja:0, outros:100}};
+const DEF = {salario:1600, anterior:{}, sheetUrl:'', token:'', tetos:{comida:350, gasolina:250, transporte:100, compras:150, saude:100, lazer:100, assinaturas:330, familia:100, igreja:0, outros:100}};
 const nomeDe = (lista, id) => (lista.find(x => x[0] === id) || [0, id])[1];
 
 /* ---------- dados guardados no celular ---------- */
 const LS = 'controle-gastos.v1';
-let cfg = structuredClone(DEF), txs = [], mes = hoje().slice(0, 7), apagar = null, base = '', falando = false, sincronizando = false;
+let cfg = structuredClone(DEF), txs = [], plan = {}, mes = hoje().slice(0, 7), apagar = null, base = '', falando = false, sincronizando = false;
 try {
   const g = JSON.parse(localStorage.getItem(LS) || '{}');
-  cfg = {...DEF, ...(g.cfg || {}), tetos:{...DEF.tetos, ...((g.cfg || {}).tetos || {})}}; txs = g.txs || [];
+  cfg = {...DEF, ...(g.cfg || {}), tetos:{...DEF.tetos, ...((g.cfg || {}).tetos || {})}}; txs = g.txs || []; plan = g.plan || {};
 } catch (e) {}
 function guarda() {
-  try { localStorage.setItem(LS, JSON.stringify({cfg, txs})); }
+  try { localStorage.setItem(LS, JSON.stringify({cfg, txs, plan})); }
   catch (e) { aviso('Não consegui guardar no celular (sem espaço?).'); }
 }
 navigator.storage?.persist?.().catch(() => {});
@@ -200,6 +200,7 @@ function palavras(t) {
   const pick = runs.find(x => /^reais?$/.test(tk[x.end + 1] || '')) || runs[runs.length - 1];
   return pick ? pick.v + pick.c : 0;
 }
+const catDe = n => CATS.find(c => c[2] && new RegExp('\\b(?:' + c[2] + ')\\b').test(n))?.[0] || 'outros';
 const NUM = /(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d{1,2}))?/;
 function parse(t) {
   const n = norm(t);
@@ -208,7 +209,7 @@ function parse(t) {
   const valor = m ? parseFloat(m[1].replace(/\./g, '') + '.' + (m[2] || '0')) : palavras(n);
   const fm = n.match(/\b(nubank|inter|bradesco|picpay|dinheiro|especie)\b/);
   const forma = fm ? (fm[1] === 'especie' ? 'dinheiro' : fm[1]) : 'pix';
-  const cat = entrada ? 'outros' : CATS.find(c => c[2] && new RegExp('\\b(?:' + c[2] + ')\\b').test(n))?.[0] || 'outros';
+  const cat = entrada ? 'outros' : catDe(n);
   let desc = t.replace(/r\$\s*/gi, '').replace(NUM, '').replace(/\b(reais|real)\b/gi, '')
     .replace(/\b(no|na|em|com|pelo|pela|de|do|da)\s+(nubank|inter|bradesco|picpay|dinheiro|pix|d[eé]bito|esp[eé]cie)\b/gi, '')
     .replace(/\b(nubank|inter|bradesco|picpay|dinheiro|pix)\b/gi, '');
@@ -219,15 +220,21 @@ function parse(t) {
 }
 
 /* ---------- contas do mês ---------- */
+// Itens do mês: o que está na planilha (fonte da verdade) + o que ainda não foi enviado.
+function itensMes(m) {
+  const p = plan[m], pend = txs.filter(t => (t.data || '').startsWith(m) && (!p || !t.ok));
+  const dePlan = p ? p.itens.map(i => ({key:'s' + i.bloco + i.linha, tipo:'saida', desc:i.desc, valor:i.valor, cat:catDe(norm(i.desc)), forma:i.bloco, sheet:{mes:m, bloco:i.bloco, linha:i.linha, desc:i.desc, valor:i.valor}})).reverse() : [];
+  return [...pend.slice().sort((a, b) => b.data.localeCompare(a.data) || (b.criado || 0) - (a.criado || 0)).map(t => ({...t, key:t.id})), ...dePlan];
+}
 function resumo(m) {
-  const l = txs.filter(t => (t.data || '').startsWith(m));
-  const saidas = l.filter(t => t.tipo !== 'entrada');
-  const ent = cfg.salario + (cfg.anterior[m] || 0) + sum(l.filter(t => t.tipo === 'entrada'));
-  const deb = sum(saidas.filter(t => !CARTAO.has(t.forma)));
-  const car = sum(saidas.filter(t => CARTAO.has(t.forma)));
+  const p = plan[m], l = itensMes(m), pend = l.filter(t => !t.sheet);
+  const saidas = l.filter(t => t.tipo !== 'entrada'), pe = sum(pend.filter(t => t.tipo === 'entrada')), ps = sum(pend.filter(t => t.tipo !== 'entrada'));
+  const ent = p ? p.salario + p.anterior + p.extra + pe : cfg.salario + (cfg.anterior[m] || 0) + sum(l.filter(t => t.tipo === 'entrada'));
+  const deb = sum(saidas.filter(t => !CARTAO.has(t.forma))), car = sum(saidas.filter(t => CARTAO.has(t.forma)));
   const porCat = {}, porForma = {};
   saidas.forEach(t => { porCat[t.cat] = (porCat[t.cat] || 0) + t.valor; porForma[t.forma] = (porForma[t.forma] || 0) + t.valor; });
-  return {l, ent, deb, car, saldo: ent - deb - car, bolso: ent - deb, porCat, porForma};
+  const saldo = p ? p.saldo + pe - ps : ent - deb - car;
+  return {l, ent, deb, car, saldo, bolso: saldo + car, fixas: p ? p.fixas : 0, planilha: !!p, porCat, porForma};
 }
 const estado = (gasto, teto) => !teto ? 'ok' : gasto > teto ? 'over' : gasto >= teto * 0.8 ? 'warn' : 'ok';
 const catNome = id => nomeDe(CATS, id);
@@ -241,6 +248,7 @@ function render() {
   $('#rows').innerHTML = [
     ['Entradas (salário, saldo anterior e extras)', brl(r.ent)],
     ['Gastos no Pix, débito e dinheiro', '− ' + brl(r.deb)],
+    ...(r.planilha ? [['Seguro, dízimo e economias', '− ' + brl(r.fixas)]] : []),
     ['Faturas nos cartões', '− ' + brl(r.car)],
     ['No bolso agora (sem as faturas)', brl(r.bolso)]
   ].map(([a, b]) => `<div><span>${a}</span><strong class="num">${b}</strong></div>`).join('');
@@ -262,17 +270,16 @@ function render() {
   $('#cartoes').innerHTML = FORMAS.filter(f => CARTAO.has(f[0])).map(([id, nome]) =>
     `<div><span>${nome}</span><strong class="num">${brl(r.porForma[id] || 0)}</strong></div>`).join('');
 
-  const lista = r.l.slice().sort((a, b) => b.data.localeCompare(a.data) || (b.criado || 0) - (a.criado || 0));
-  $('#lista').innerHTML = lista.map(t => {
-    const [, m2, d] = t.data.split('-');
+  $('#lista').innerHTML = r.l.map(t => {
+    const dt = t.data ? ' · ' + t.data.slice(8) + '/' + t.data.slice(5, 7) : '';
     return `<div class="li"><span>${esc(t.desc)}</span><span class="v ${t.tipo === 'entrada' ? 'ok' : ''}">${t.tipo === 'entrada' ? '+ ' : ''}${brl(t.valor)}</span>
-      <span class="muted">${t.tipo === 'entrada' ? 'Entrada' : esc(catNome(t.cat)) + ' · ' + esc(nomeDe(FORMAS, t.forma))} · ${d}/${m2}</span>
-      <button type="button" data-del="${esc(t.id)}">${apagar === t.id ? 'Apagar?' : 'Apagar'}</button></div>`;
+      <span class="muted">${t.tipo === 'entrada' ? 'Entrada' : esc(catNome(t.cat)) + ' · ' + esc(nomeDe(FORMAS, t.forma))}${dt}${t.sheet || t.ok ? '' : ' · a enviar'}</span>
+      <button type="button" data-del="${esc(t.key)}">${apagar === t.key ? 'Apagar?' : 'Apagar'}</button></div>`;
   }).join('') || '<p class="muted">Nenhum lançamento neste mês.</p>';
 
-  const pend = txs.filter(t => !t.ok).length + cfg.apagar.length;
+  const pend = txs.filter(t => !t.ok).length;
   $('#sync').textContent = !cfg.sheetUrl ? 'Planilha não ligada (veja Ajustes). Os lançamentos ficam só neste celular.'
-    : pend ? `Planilha: ${pend} ${pend === 1 ? 'item' : 'itens'} para enviar.` : 'Planilha: tudo enviado.';
+    : pend ? `Planilha: ${pend} ${pend === 1 ? 'item' : 'itens'} para enviar.` : plan[mes] ? 'Planilha: em dia com a aba do mês.' : 'Planilha: sem aba deste mês (ou layout antigo); mostrando só o que foi lançado aqui.';
 }
 
 /* ---------- lançamento: rascunho, projeção do teto, salvar ---------- */
@@ -307,20 +314,33 @@ function aviso(t) { const s = $('#status'); s.hidden = false; s.textContent = t;
 
 /* ---------- envio para a planilha do Google (Apps Script) ---------- */
 // Reenviar é seguro: o script ignora um id que já está na planilha.
+async function chama(corpo) {
+  const r = await fetch(cfg.sheetUrl, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify({token:cfg.token, ...corpo})});
+  const j = await r.json();
+  if (!j.ok) throw new Error(j.erro || 'resposta inesperada');
+  return j;
+}
+async function puxa(m) {
+  const j = await chama({acao:'ler', mes:m});
+  if (j.existe && j.layout) { plan[m] = j; txs = txs.filter(t => !(t.ok && t.data.startsWith(m))); } else delete plan[m];
+  guarda();
+}
 async function sincroniza() {
   if (sincronizando || !cfg.sheetUrl || !navigator.onLine) return;
-  const pend = txs.filter(t => !t.ok), del = cfg.apagar.slice();
-  if (!pend.length && !del.length) return;
   sincronizando = true;
   try {
-    const novos = pend.map(t => ({id:t.id, data:t.data, tipo:t.tipo === 'entrada' ? 'Entrada' : 'Gasto', valor:t.valor, categoria:t.tipo === 'entrada' ? 'Entrada' : catNome(t.cat), pagamento:t.tipo === 'entrada' ? '' : nomeDe(FORMAS, t.forma), desc:t.desc}));
-    const r = await fetch(cfg.sheetUrl, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify({token:cfg.token, novos, apagar:del})});
-    const j = await r.json();
-    if (!j.ok) throw new Error(j.erro || 'resposta inesperada');
-    pend.forEach(t => t.ok = true); cfg.apagar = cfg.apagar.filter(id => !del.includes(id));
-    guarda(); $('#cfgMsg').textContent = 'Planilha atualizada.';
+    const pend = txs.filter(t => !t.ok), meses = new Set([mes, ...pend.map(t => t.data.slice(0, 7))]);
+    let erros = [];
+    if (pend.length) {
+      const novos = pend.map(t => ({id:t.id, data:t.data, tipo:t.tipo === 'entrada' ? 'Entrada' : 'Gasto', valor:t.valor, forma:t.forma, desc:t.desc}));
+      const j = await chama({novos}); erros = j.erros || [];
+      pend.forEach(t => { if (j.feitos.includes(t.id)) t.ok = true; });
+    }
+    for (const m of meses) await puxa(m);
+    $('#cfgMsg').textContent = erros.length ? erros.join(' ') : 'Planilha atualizada.';
+    if (erros.length) aviso(erros[0]);
   } catch (e) {
-    $('#cfgMsg').textContent = 'Não consegui enviar para a planilha: ' + e.message + '. Tento de novo quando houver internet.';
+    $('#cfgMsg').textContent = 'Não consegui falar com a planilha: ' + e.message + '. Tento de novo quando houver internet.';
   } finally { sincronizando = false; render(); }
 }
 
@@ -348,16 +368,18 @@ $('#fala').addEventListener('submit', e => { e.preventDefault(); if ($('#texto')
 $('#salvar').onclick = salvar; $('#descartar').onclick = fechar;
 $('#cfgSalvar').onclick = salvaCfg; $('#enviar').onclick = () => { $('#cfgMsg').textContent = cfg.sheetUrl ? 'Enviando…' : 'Preencha o endereço do script primeiro.'; sincroniza(); };
 $('#cfgBox').addEventListener('toggle', montaCfg);
-const vaiMes = k => { const [y, m] = mes.split('-'), d = new Date(+y, +m - 1 + k, 1); mes = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; render(); montaCfg(); };
+const vaiMes = k => { const [y, m] = mes.split('-'), d = new Date(+y, +m - 1 + k, 1); mes = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; render(); montaCfg(); sincroniza(); };
 $('#prev').onclick = () => vaiMes(-1); $('#next').onclick = () => vaiMes(1);
-$('#lista').addEventListener('click', e => {
+$('#lista').addEventListener('click', async e => {
   const id = e.target.dataset?.del; if (!id) return;
   if (apagar !== id) { apagar = id; render(); return; }
   apagar = null;
-  const t = txs.find(x => x.id === id);
-  txs = txs.filter(x => x.id !== id);
-  if (t?.ok) cfg.apagar.push(id); // já está na planilha: pedir para remover lá também
-  guarda(); render(); sincroniza();
+  const t = resumo(mes).l.find(x => x.key === id);
+  if (t?.sheet) {
+    if (!cfg.sheetUrl || !navigator.onLine) { aviso('Sem internet: para apagar da planilha preciso estar online.'); render(); return; }
+    try { await chama({apagar:[t.sheet]}); await puxa(mes); } catch (err) { aviso('Não consegui apagar: ' + err.message); }
+  } else txs = txs.filter(x => x.id !== id);
+  guarda(); render();
 });
 addEventListener('online', sincroniza);
 
@@ -376,6 +398,8 @@ if (SR) {
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 render(); montaCfg(); sincroniza();
+setInterval(() => { if (!document.hidden) sincroniza(); }, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) sincroniza(); });
 
 /* autoverificação da frase falada */
 console.assert(parse('pizza 65 no Inter').valor === 65 && parse('pizza 65 no Inter').forma === 'inter' && parse('pizza 65 no Inter').cat === 'comida');
