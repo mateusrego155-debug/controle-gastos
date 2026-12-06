@@ -332,8 +332,8 @@ function desenhaCartoes(r, COR) {
   ultR = r; ultCor = COR;
   const box = $('#cartoes'), n = ordem.length;
   box.style.height = (150 + PASSO * (n - 1)) + 'px';
-  box.innerHTML = ordem.map((id, p) => `<div class="cx" data-c="${id}" style="top:${p * PASSO}px;z-index:${p};background:${COR[id]}"><span class="ni"><span class="lg" style="color:${COR[id]}">${SIGLA[id]}</span><span class="nm">${nomeDe(FORMAS, id)}<small>Cartão de crédito</small></span></span><strong class="num">${brl(r.porForma[id] || 0)}</strong></div>`).join('') + '<p class="dica" style="position:absolute;left:0;right:0;top:' + (150 + PASSO * (n - 1) + 8) + 'px">Toque num cartão de trás para trazer ele pra frente</p>';
-  box.style.marginBottom = '40px'; detalhe();
+  box.innerHTML = ordem.map((id, p) => `<div class="cx" data-c="${id}" style="top:${p * PASSO}px;z-index:${p};background:${COR[id]}"><span class="ni"><span class="lg" style="color:${COR[id]}">${SIGLA[id]}</span><span class="nm">${nomeDe(FORMAS, id)}<small>Cartão de crédito</small></span></span><strong class="num">${brl(r.porForma[id] || 0)}</strong></div>`).join('');
+  box.style.marginBottom = '12px'; detalhe();
 }
 function detalhe() {
   const r = ultR; if (!r) return;
