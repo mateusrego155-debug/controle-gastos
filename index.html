@@ -75,6 +75,28 @@ button:active{transform:scale(.96)}
 #status:not([hidden]){animation:entra .3s ease}
 .mic.on{animation:pulsa 1.2s infinite}
 .li{animation:entra .25s ease backwards}
+@keyframes gira{from{opacity:0;transform:rotate(-70deg) scale(.5)}to{opacity:1;transform:none}}
+.card{border:1px solid #17342a;border-radius:22px}
+.pie2{background:#0e211a;border-radius:22px;padding:18px;display:grid;place-items:center;margin-bottom:4px}
+.pie2 svg{width:min(260px,100%);height:auto;overflow:visible}
+.anima .pie2 svg{animation:gira .9s cubic-bezier(.2,.8,.2,1) backwards}
+.cat{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.cat:first-child{border-top:0}
+.ico{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-size:18px;flex:none}
+.cat .n{flex:1}.cat .n small{display:block;color:var(--muted);font-size:12px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{background:#0e211a;border-radius:16px;padding:12px}
+.tile small{display:block;color:var(--muted);font-size:12px}.tile b{font-size:18px}
+.carteira{padding-top:6px}
+.carteira .fat{height:96px;margin-top:-52px;align-items:flex-start;box-shadow:0 -6px 16px rgba(0,0,0,.35);border-radius:22px;font-size:17px}
+.carteira .fat:first-child{margin-top:0}
+.carteira .fat:last-child{height:130px}
+.carteira .fat small{display:block;opacity:.8;font-size:12px}
+.dia{font-size:13px;color:var(--muted);margin:14px 0 2px}
+.sonho{border-radius:22px;padding:16px;background:linear-gradient(160deg,#1b4a37,#12271e);position:relative}
+.sonho .pc{position:absolute;right:14px;top:14px;background:var(--accent);color:var(--accent-ink);font-weight:700;border-radius:99px;padding:2px 10px;font-size:13px}
+.nav button{font-size:13px;display:grid;gap:0;place-items:center;padding:6px 0}.nav button span{font-size:20px;line-height:1.1}
+.marca{font-weight:700;letter-spacing:.3px}.marca i{color:var(--accent);font-style:normal}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -82,7 +104,7 @@ button:active{transform:scale(.96)}
 <main class="wrap">
 <header class="top">
   <button id="prev" aria-label="Mês anterior">‹</button>
-  <strong id="mesLabel" style="text-align:center"></strong>
+  <div style="text-align:center"><div class="marca">Gastos<i>.</i></div><strong id="mesLabel" style="font-weight:500;font-size:14px;color:var(--muted)"></strong></div>
   <button id="next" aria-label="Próximo mês">›</button>
 </header>
 <p id="sync" class="muted" style="margin:8px 0 0;font-size:13px"></p>
@@ -100,6 +122,7 @@ button:active{transform:scale(.96)}
     <h2 id="hHoje">Dá pra gastar hoje</h2>
     <div class="num" id="hoje" style="font-size:24px;font-weight:500"></div>
     <div class="muted" id="hojeTxt"></div>
+    <div class="tiles" id="hojeTiles" style="margin-top:10px"></div>
   </section>
   <section class="card" aria-labelledby="hPizza">
     <h2 id="hPizza">Para onde vai o dinheiro</h2>
@@ -112,13 +135,17 @@ button:active{transform:scale(.96)}
 </div>
 
 <div data-aba="cartoes" hidden>
-  <div id="cartoes"></div>
+  <section class="card"><h2>Todos os cartões numa tela só</h2><div id="cartoes" class="carteira"></div></section>
   <section class="card" aria-labelledby="hMeta">
-    <h2 id="hMeta">Meta</h2>
+    <h2 id="hMeta">Sonho com data marcada</h2>
     <div id="meta"></div>
   </section>
+</div>
+
+<div data-aba="extrato" hidden>
+  <div class="tiles" id="extTiles" style="margin-top:12px"></div>
   <section class="card" aria-labelledby="hList">
-    <h2 id="hList">Lançamentos do mês</h2>
+    <h2 id="hList">Extrato do mês</h2>
     <div id="lista"></div>
   </section>
 </div>
@@ -161,10 +188,11 @@ button:active{transform:scale(.96)}
 </div>
 </main>
 <nav class="nav" aria-label="Telas"><div>
-  <button data-ir="inicio" aria-current="page">Início</button>
-  <button data-ir="cartoes">Cartões</button>
-  <button data-ir="lancar">Lançar</button>
-  <button data-ir="ajustes">Ajustes</button>
+  <button data-ir="inicio" aria-current="page"><span>🏠</span>Início</button>
+  <button data-ir="extrato"><span>📋</span>Extrato</button>
+  <button data-ir="cartoes"><span>💳</span>Cartões</button>
+  <button data-ir="lancar"><span>➕</span>Lançar</button>
+  <button data-ir="ajustes"><span>⚙️</span>Ajustes</button>
 </div></nav>
 
 <script>
@@ -316,6 +344,7 @@ function render() {
     const dias = new Date(+y, +mm, 0).getDate() - +agora.slice(8) + 1;
     const h = r.saldo > 0 ? r.saldo / dias : 0;
     contar($('#hoje'), h);
+    $('#hojeTiles').innerHTML = `<div class="tile"><small>No bolso (sem faturas)</small><b class="num">${brl(r.bolso)}</b></div><div class="tile"><small>Faturas a pagar</small><b class="num">${brl(r.car)}</b></div>`;
     $('#hoje').className = 'num ' + (h > 0 ? 'ok' : 'bad');
     $('#hojeTxt').textContent = r.saldo > 0 ? `Saldo dividido pelos ${dias} ${dias === 1 ? 'dia' : 'dias'} que faltam, hoje incluído.` : 'O mês está no vermelho. Quando entrar dinheiro, o valor do dia aparece aqui.';
   }
@@ -325,9 +354,14 @@ function render() {
   let fat = Object.entries(r.porCat).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
   if (fat.length > 5) fat = [...fat.slice(0, 5), ['_', fat.slice(5).reduce((t, [, v]) => t + v, 0)]];
   const tot = fat.reduce((t, [, v]) => t + v, 0); let off = 25;
-  $('#pizza').innerHTML = tot ? `<div class="pie"><svg width="120" height="120" viewBox="0 0 42 42" role="img" aria-label="Gastos por categoria">${fat.map(([, v], i) => {
-      const p = v / tot * 100, c = `<circle cx="21" cy="21" r="15.9155" fill="none" stroke="${cores[i]}" stroke-width="7" stroke-dasharray="${p} ${100 - p}" stroke-dashoffset="${off}"/>`; off -= p; return c;
-    }).join('')}</svg><div class="leg">${fat.map(([id, v], i) => `<span><span style="color:${cores[i]}">●</span> ${id === '_' ? 'Outras' : esc(catNome(id))} ${Math.round(v / tot * 100)}%</span>`).join('')}</div></div>` : '<p class="muted">Sem gastos neste mês.</p>';
+  const EMO = {gasolina:'⛽', assinaturas:'🔁', igreja:'🙏', saude:'💊', transporte:'🚌', compras:'🛍️', lazer:'🎟️', comida:'🍕', familia:'👨‍👩‍👧', outros:'📦', _:'📦'};
+  const pt = (a, rr) => [21 + rr * Math.cos(a), 21 + rr * Math.sin(a)];
+  let ang = -Math.PI / 2;
+  $('#pizza').innerHTML = tot ? `<div class="pie2"><svg viewBox="0 0 42 42" role="img" aria-label="Gastos por categoria">${fat.map(([, v], i) => {
+      const f = v / tot, a2 = ang + f * Math.PI * 2, [x1, y1] = pt(ang, 20), [x2, y2] = pt(a2, 20), [lx, ly] = pt((ang + a2) / 2, 12.5);
+      const d = f > .999 ? `<circle cx="21" cy="21" r="20" fill="${cores[i]}"/>` : `<path d="M21 21L${x1} ${y1}A20 20 0 ${f > .5 ? 1 : 0} 1 ${x2} ${y2}Z" fill="${cores[i]}" stroke="#0e211a" stroke-width=".6"/>`;
+      ang = a2; return d + (f >= .06 ? `<text x="${lx}" y="${ly}" text-anchor="middle" dominant-baseline="central" font-size="3.4" font-weight="700" fill="#06251a">${Math.round(f * 100)}%</text>` : '');
+    }).join('')}</svg></div><div>${fat.map(([id, v], i) => `<div class="cat"><span class="ico" style="background:${cores[i]}33">${EMO[id] || '📦'}</span><span class="n">${id === '_' ? 'Outras' : esc(catNome(id))}<small>${Math.round(v / tot * 100)}% dos gastos</small></span><strong class="num">${brl(v)}</strong></div>`).join('')}</div>` : '<p class="muted">Sem gastos neste mês.</p>';
 
   // meta: valor guardado, prazo e quanto guardar por mês
   const m = cfg.meta || {};
@@ -338,12 +372,15 @@ function render() {
       const meses = Math.max(1, (+m.fim.slice(0, 4) - +agora.slice(0, 4)) * 12 + (+m.fim.slice(5, 7) - +agora.slice(5, 7)));
       prazo = falta > 0 ? `Faltam ${meses} ${meses === 1 ? 'mês' : 'meses'} · guardar ${brl(falta / meses)} por mês` : 'Meta batida';
     }
-    $('#meta').innerHTML = `<div class="tp" style="display:flex;justify-content:space-between;gap:8px"><strong>${esc(m.nome || 'Minha meta')}</strong><span class="num">${brl(m.guardado || 0)} / ${brl(m.alvo)}</span></div><div class="bar"><i style="width:${pc}%"></i></div><div class="muted" style="margin-top:4px">${prazo}</div>`;
+    $('#meta').innerHTML = `<div class="sonho"><span class="pc">${Math.round(pc)}%</span><div class="muted">${esc(m.nome || 'Minha meta')}</div><div class="num" style="font-size:26px;font-weight:600;margin:4px 0">${brl(m.alvo)}</div><div class="bar"><i style="width:${pc}%"></i></div><div class="muted" style="margin-top:6px">${brl(m.guardado || 0)} guardados · ${prazo}</div></div>`;
   } else $('#meta').innerHTML = '<p class="muted">Defina uma meta em Ajustes: nome, valor, quanto já guardou e até quando.</p>';
 
+  $('#extTiles').innerHTML = `<div class="tile"><small>Entradas</small><b class="num ok">${brl(r.ent)}</b></div><div class="tile"><small>Saídas</small><b class="num bad">${brl(Math.max(0, r.ent - r.saldo))}</b></div>`;
+  let diaAnt = null;
   $('#lista').innerHTML = r.l.map(t => {
+    const cab = (t.data || '') !== diaAnt ? `<div class="dia">${t.data ? t.data.slice(8) + '/' + t.data.slice(5, 7) : 'Da planilha'}</div>` : ''; diaAnt = t.data || '';
     const dt = t.data ? ' · ' + t.data.slice(8) + '/' + t.data.slice(5, 7) : '';
-    return `<div class="li"><span>${esc(t.desc)}</span><span class="v ${t.tipo === 'entrada' ? 'ok' : ''}">${t.tipo === 'entrada' ? '+ ' : ''}${brl(t.valor)}</span>
+    return cab + `<div class="li"><span>${esc(t.desc)}</span><span class="v ${t.tipo === 'entrada' ? 'ok' : ''}">${t.tipo === 'entrada' ? '+ ' : ''}${brl(t.valor)}</span>
       <span class="muted">${t.tipo === 'entrada' ? 'Entrada' : esc(catNome(t.cat)) + ' · ' + esc(nomeDe(FORMAS, t.forma))}${dt}${t.sheet || t.ok ? '' : ' · a enviar'}</span>
       <button type="button" data-del="${esc(t.key)}">${apagar === t.key ? 'Apagar?' : 'Apagar'}</button></div>`;
   }).join('') || '<p class="muted">Nenhum lançamento neste mês.</p>';
@@ -443,11 +480,11 @@ $('#fala').addEventListener('submit', e => { e.preventDefault(); if ($('#texto')
 ['dTipo','dValor','dCat','dData'].forEach(id => $('#' + id).addEventListener('input', projecao));
 $('#salvar').onclick = salvar; $('#descartar').onclick = fechar;
 $('#cfgSalvar').onclick = salvaCfg; $('#enviar').onclick = () => { $('#cfgMsg').textContent = cfg.sheetUrl ? 'Enviando…' : 'Preencha o endereço do script primeiro.'; sincroniza(); };
-const ABAS = ['inicio', 'cartoes', 'lancar', 'ajustes'];
+const ABAS = ['inicio','extrato','cartoes','lancar','ajustes'];
 function ir(a) {
   ABAS.forEach(x => document.querySelector(`[data-aba="${x}"]`).hidden = x !== a);
   document.querySelectorAll('[data-ir]').forEach(b => b.dataset.ir === a ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
-  scrollTo(0, 0); anima(); render();
+  $('#alertas').hidden = a !== 'inicio'; scrollTo(0, 0); anima(); render();
 }
 document.querySelectorAll('[data-ir]').forEach(b => b.onclick = () => ir(b.dataset.ir));
 const vaiMes = k => { const [y, m] = mes.split('-'), d = new Date(+y, +m - 1 + k, 1); mes = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; anima(); render(); montaCfg(); sincroniza(); };
