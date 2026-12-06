@@ -5,146 +5,146 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Controle de Gastos</title>
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#0e6b52">
+<meta name="theme-color" content="#0b1a14">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
-/* layout: uma coluna no celular, duas colunas (resumo | lançamentos) no computador */
-:root{--bg:#f2f5f3;--card:#fff;--ink:#13201a;--muted:#5a6a62;--line:#dbe3de;--accent:#0e6b52;--accent-ink:#fff;--ok:#1d8a5a;--warn:#b26b00;--bad:#c0352b;--tint:#e6f1ec;--disp:system-ui,"Segoe UI",Roboto,sans-serif;--body:system-ui,"Segoe UI",Roboto,sans-serif}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1512;--card:#17211c;--ink:#e8f0ec;--muted:#9bb0a6;--line:#2a3a33;--accent:#4cc79d;--accent-ink:#08201a;--ok:#4cc79d;--warn:#e6a23c;--bad:#ff7a6b;--tint:#1d2c25;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#0e1512;--card:#17211c;--ink:#e8f0ec;--muted:#9bb0a6;--line:#2a3a33;--accent:#4cc79d;--accent-ink:#08201a;--ok:#4cc79d;--warn:#e6a23c;--bad:#ff7a6b;--tint:#1d2c25;color-scheme:dark}
+:root{--bg:#0b1a14;--card:#12271e;--ink:#e6f2ec;--muted:#8fb0a2;--line:#1d3a2d;--accent:#35d49a;--accent-ink:#06251a;--ok:#35d49a;--warn:#f2b84b;--bad:#ff8a7a;--tint:#1d3a2d;--disp:system-ui,"Segoe UI",Roboto,sans-serif;color-scheme:dark}
 *{box-sizing:border-box}html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:400 15px/1.45 var(--body)}
-h1,h2,.num{font-family:var(--disp);font-variant-numeric:tabular-nums}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style>
-</head>
-<body>
-<style>
-.wrap{max-width:1000px;margin:0 auto;padding:16px}
-.grid{display:grid;gap:16px}
-@media (min-width:880px){.grid{grid-template-columns:420px 1fr;align-items:start}}
-.col{display:grid;gap:16px;min-width:0}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
-h2{font-size:15px;margin:0 0 12px;letter-spacing:.01em}
+body{background:var(--bg);color:var(--ink);font:400 16px/1.45 var(--disp)}
+.num{font-variant-numeric:tabular-nums}
+.wrap{max-width:520px;margin:0 auto;padding:16px 14px 96px}
+.card{background:var(--card);border-radius:16px;padding:14px;margin-top:12px}
+h2{font-size:14px;font-weight:500;color:var(--muted);margin:0 0 8px}
 button,input,select{font:inherit;color:inherit}
-input,select{width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
-button{min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);cursor:pointer}
+input,select{width:100%;min-height:48px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+button{min-height:48px;padding:8px 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);cursor:pointer}
 button.main{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-label{display:grid;gap:4px;font-size:13px;color:var(--muted)}
-.muted{color:var(--muted);font-size:13px}
+label{display:grid;gap:4px;font-size:14px;color:var(--muted)}
+.muted{color:var(--muted);font-size:14px}
 #mesLabel::first-letter{text-transform:uppercase}
 [hidden]{display:none!important}
-</style>
-<main class="wrap">
-<header style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px">
-  <h1 style="font-size:22px;margin:0">Controle de Gastos</h1>
-  <div style="display:flex;align-items:center;gap:4px">
-    <button id="prev" aria-label="Mês anterior">‹</button>
-    <strong id="mesLabel" style="min-width:130px;text-align:center"></strong>
-    <button id="next" aria-label="Próximo mês">›</button>
-  </div>
-</header>
-<p id="sync" class="muted" style="margin:0 0 8px"></p>
-<p id="status" class="muted" role="status" hidden></p>
-<div id="alertas" style="display:grid;gap:8px;margin-bottom:16px"></div>
-
-<div class="grid">
-<div class="col">
-
-<style>
-.hero .big{font-size:40px;line-height:1.1;margin:4px 0 8px}
-.pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:600;background:var(--tint)}
-.pill.ok{color:var(--ok)}.pill.bad{color:var(--bad)}
-.rows{display:grid;gap:6px;margin-top:12px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.top button{min-height:44px;width:44px;padding:0;font-size:20px}
+.big{font-size:38px;line-height:1.1;font-weight:500;margin:4px 0 8px}
+.pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:13px;font-weight:600;background:var(--tint)}
+.pill.ok,.ok{color:var(--ok)}.pill.bad,.bad{color:var(--bad)}
+.rows{display:grid;gap:6px;margin-top:10px}
 .rows div{display:flex;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding-top:6px}
-.bad{color:var(--bad)}.ok{color:var(--ok)}
-</style>
-<section class="card hero" aria-labelledby="hSaldo">
-  <h2 id="hSaldo">Saldo real do mês</h2>
-  <div class="big num" id="saldo">R$ 0,00</div>
-  <span class="pill" id="saldoPill"></span>
-  <div class="rows" id="rows"></div>
-</section>
-
-<style>
-.say{display:flex;gap:8px}
-.mic{width:52px;flex:none;font-size:20px}
-.mic.on{background:var(--bad);color:#fff;border-color:var(--bad)}
-.dg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
-.dg .full{grid-column:1/-1}
-.proj{margin-top:10px;padding:8px 10px;border-radius:10px;background:var(--tint);font-size:13px}
-</style>
-<section class="card" aria-labelledby="hLanc">
-  <h2 id="hLanc">Novo lançamento</h2>
-  <form id="fala" class="say">
-    <input id="texto" type="text" placeholder="Ex.: pizza 65 no Inter" aria-label="Descreva o gasto" autocomplete="off">
-    <button type="button" id="mic" class="mic" aria-label="Falar o gasto" hidden>🎤</button>
-    <button type="submit" class="main">Lançar</button>
-  </form>
-  <p class="muted" style="margin:8px 0 0">Fale ou digite valor, o que foi e a forma de pagamento. Você confere antes de salvar.</p>
-  <div id="draft" hidden>
-    <div class="dg">
-      <label>Tipo<select id="dTipo"><option value="saida">Gasto</option><option value="entrada">Entrada</option></select></label>
-      <label>Valor (R$)<input id="dValor" type="number" inputmode="decimal" step="0.01" min="0"></label>
-      <label class="full">Descrição<input id="dDesc" type="text"></label>
-      <label>Categoria<select id="dCat"></select></label>
-      <label id="dFormaL">Pagamento<select id="dForma"></select></label>
-      <label class="full">Data<input id="dData" type="date"></label>
-    </div>
-    <div class="proj" id="proj" hidden></div>
-    <div style="display:flex;gap:8px;margin-top:12px">
-      <button type="button" id="salvar" class="main" style="flex:1">Confirmar</button>
-      <button type="button" id="descartar">Descartar</button>
-    </div>
-  </div>
-</section>
-
-<style>
 .tt{display:grid;gap:12px}
-.tt .top{display:flex;justify-content:space-between;gap:8px}
+.tt .tp{display:flex;justify-content:space-between;gap:8px}
 .bar{height:8px;border-radius:99px;background:var(--tint);overflow:hidden;margin-top:4px}
 .bar i{display:block;height:100%;background:var(--ok)}
 .bar i.warn{background:var(--warn)}.bar i.over{background:var(--bad)}
-</style>
-<section class="card" aria-labelledby="hTeto">
-  <h2 id="hTeto">Tetos por categoria</h2>
-  <div class="tt" id="tetos"></div>
-</section>
-
-</div>
-<div class="col">
-
-<section class="card" aria-labelledby="hCart">
-  <h2 id="hCart">Faturas no mês</h2>
-  <div class="rows" id="cartoes" style="margin-top:0"></div>
-</section>
-
-<style>
+.pie{display:flex;gap:16px;align-items:center}
+.leg{display:grid;gap:4px;font-size:14px}
+.fat{border-radius:16px;padding:14px;margin-top:10px;display:flex;justify-content:space-between;color:#fff}
 .li{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:10px 0;border-top:1px solid var(--line)}
 .li:first-child{border-top:0}
-.li .v{font-family:var(--disp);font-variant-numeric:tabular-nums;text-align:right}
-.li button{min-height:32px;padding:2px 10px;font-size:13px;justify-self:end}
+.li .v{text-align:right;font-variant-numeric:tabular-nums}
+.li button{min-height:36px;padding:2px 12px;font-size:14px;justify-self:end}
+.say{display:flex;gap:8px}
+.mic{width:56px;flex:none;font-size:22px}
+.mic.on{background:var(--bad);color:#06251a;border-color:var(--bad)}
+.dg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.dg .full{grid-column:1/-1}
+.proj{margin-top:10px;padding:8px 10px;border-radius:10px;background:var(--tint);font-size:14px}
+.nav{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom)}
+.nav div{display:flex;width:100%;max-width:520px}
+.nav button{flex:1;border:0;background:none;border-radius:0;color:var(--muted);min-height:56px}
+.nav button[aria-current="page"]{color:var(--accent);font-weight:600}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
-<section class="card" aria-labelledby="hList">
-  <h2 id="hList">Lançamentos do mês</h2>
-  <div id="lista"></div>
-</section>
+</head>
+<body>
+<main class="wrap">
+<header class="top">
+  <button id="prev" aria-label="Mês anterior">‹</button>
+  <strong id="mesLabel" style="text-align:center"></strong>
+  <button id="next" aria-label="Próximo mês">›</button>
+</header>
+<p id="sync" class="muted" style="margin:8px 0 0;font-size:13px"></p>
+<p id="status" class="muted" role="status" hidden></p>
+<div id="alertas" style="display:grid;gap:8px;margin-top:8px"></div>
 
-<section class="card">
-  <details id="cfgBox">
-    <summary style="cursor:pointer;font-weight:600">Ajustes: salário, saldo anterior e tetos</summary>
-    <div class="dg" id="cfg"></div>
-    <button type="button" id="cfgSalvar" class="main" style="margin-top:12px">Salvar ajustes</button>
-    <button type="button" id="enviar" style="margin-top:8px">Enviar para a planilha agora</button>
-    <p class="muted" id="cfgMsg" role="status"></p>
-  </details>
-</section>
-
+<div data-aba="inicio">
+  <section class="card" aria-labelledby="hSaldo">
+    <h2 id="hSaldo">Saldo real do mês</h2>
+    <div class="big num" id="saldo">R$ 0,00</div>
+    <span class="pill" id="saldoPill"></span>
+    <div class="rows" id="rows"></div>
+  </section>
+  <section class="card" id="hojeBox" aria-labelledby="hHoje">
+    <h2 id="hHoje">Dá pra gastar hoje</h2>
+    <div class="num" id="hoje" style="font-size:24px;font-weight:500"></div>
+    <div class="muted" id="hojeTxt"></div>
+  </section>
+  <section class="card" aria-labelledby="hPizza">
+    <h2 id="hPizza">Para onde vai o dinheiro</h2>
+    <div id="pizza"></div>
+  </section>
+  <section class="card" aria-labelledby="hTeto">
+    <h2 id="hTeto">Tetos por categoria</h2>
+    <div class="tt" id="tetos"></div>
+  </section>
 </div>
+
+<div data-aba="cartoes" hidden>
+  <div id="cartoes"></div>
+  <section class="card" aria-labelledby="hMeta">
+    <h2 id="hMeta">Meta</h2>
+    <div id="meta"></div>
+  </section>
+  <section class="card" aria-labelledby="hList">
+    <h2 id="hList">Lançamentos do mês</h2>
+    <div id="lista"></div>
+  </section>
+</div>
+
+<div data-aba="lancar" hidden>
+  <section class="card" aria-labelledby="hLanc">
+    <h2 id="hLanc">Novo lançamento</h2>
+    <form id="fala" class="say">
+      <input id="texto" type="text" placeholder="pizza 65 no Inter" aria-label="Descreva o gasto" autocomplete="off">
+      <button type="button" id="mic" class="mic" aria-label="Falar o gasto" hidden>🎤</button>
+      <button type="submit" class="main">Lançar</button>
+    </form>
+    <p class="muted" style="margin:8px 0 0">Fale ou digite valor, o que foi e a forma de pagamento. Você confere antes de salvar.</p>
+    <div id="draft" hidden>
+      <div class="dg">
+        <label>Tipo<select id="dTipo"><option value="saida">Gasto</option><option value="entrada">Entrada</option></select></label>
+        <label>Valor (R$)<input id="dValor" type="number" inputmode="decimal" step="0.01" min="0"></label>
+        <label class="full">Descrição<input id="dDesc" type="text"></label>
+        <label>Categoria<select id="dCat"></select></label>
+        <label id="dFormaL">Pagamento<select id="dForma"></select></label>
+        <label class="full">Data<input id="dData" type="date"></label>
+      </div>
+      <div class="proj" id="proj" hidden></div>
+      <div style="display:flex;gap:8px;margin-top:12px">
+        <button type="button" id="salvar" class="main" style="flex:1">Confirmar</button>
+        <button type="button" id="descartar">Descartar</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div data-aba="ajustes" hidden>
+  <section class="card">
+    <h2>Ajustes</h2>
+    <div class="dg" id="cfg"></div>
+    <button type="button" id="cfgSalvar" class="main" style="margin-top:12px;width:100%">Salvar ajustes</button>
+    <button type="button" id="enviar" style="margin-top:8px;width:100%">Atualizar com a planilha agora</button>
+    <p class="muted" id="cfgMsg" role="status"></p>
+  </section>
 </div>
 </main>
+<nav class="nav" aria-label="Telas"><div>
+  <button data-ir="inicio" aria-current="page">Início</button>
+  <button data-ir="cartoes">Cartões</button>
+  <button data-ir="lancar">Lançar</button>
+  <button data-ir="ajustes">Ajustes</button>
+</div></nav>
 
 <script>
 const $ = s => document.querySelector(s);
@@ -169,7 +169,7 @@ const CATS = [
 ];
 const FORMAS = [['pix','Pix / débito'],['dinheiro','Dinheiro'],['nubank','Nubank'],['inter','Inter'],['bradesco','Bradesco'],['picpay','PicPay']];
 const CARTAO = new Set(['nubank','inter','bradesco','picpay']);
-const DEF = {salario:1600, anterior:{}, sheetUrl:'', token:'', tetos:{comida:350, gasolina:250, transporte:100, compras:150, saude:100, lazer:100, assinaturas:330, familia:100, igreja:0, outros:100}};
+const DEF = {salario:1600, anterior:{}, sheetUrl:'', token:'', meta:{nome:'', alvo:0, guardado:0, fim:''}, tetos:{comida:350, gasolina:250, transporte:100, compras:150, saude:100, lazer:100, assinaturas:330, familia:100, igreja:0, outros:100}};
 const nomeDe = (lista, id) => (lista.find(x => x[0] === id) || [0, id])[1];
 
 /* ---------- dados guardados no celular ---------- */
@@ -267,8 +267,41 @@ function render() {
     return `<div><div class="top"><span>${esc(nome)}</span><span class="num">${brl(g)}${t ? ' de ' + brl(t) : ''}</span></div>${t ? `<div class="bar"><i class="${e === 'ok' ? '' : e}" style="width:${w}%"></i></div>` : ''}</div>`;
   }).join('') || '<p class="muted">Sem gastos neste mês.</p>';
 
+  const COR = {nubank:'#7a2dbd', inter:'#e8761c', bradesco:'#c1272d', picpay:'#21a35a'};
   $('#cartoes').innerHTML = FORMAS.filter(f => CARTAO.has(f[0])).map(([id, nome]) =>
-    `<div><span>${nome}</span><strong class="num">${brl(r.porForma[id] || 0)}</strong></div>`).join('');
+    `<div class="fat" style="background:${COR[id]}"><span>${nome}</span><strong class="num">${brl(r.porForma[id] || 0)}</strong></div>`).join('');
+
+  // dá pra gastar hoje: só no mês atual
+  const agora = hoje(), atual = mes === agora.slice(0, 7);
+  $('#hojeBox').hidden = !atual;
+  if (atual) {
+    const dias = new Date(+y, +mm, 0).getDate() - +agora.slice(8) + 1;
+    const h = r.saldo > 0 ? r.saldo / dias : 0;
+    $('#hoje').textContent = brl(h);
+    $('#hoje').className = 'num ' + (h > 0 ? 'ok' : 'bad');
+    $('#hojeTxt').textContent = r.saldo > 0 ? `Saldo dividido pelos ${dias} ${dias === 1 ? 'dia' : 'dias'} que faltam, hoje incluído.` : 'O mês está no vermelho. Quando entrar dinheiro, o valor do dia aparece aqui.';
+  }
+
+  // pizza por categoria (as 5 maiores; o resto vira "Outras")
+  const cores = ['#35d49a', '#f2b84b', '#5aa9ff', '#c58bff', '#ff8a7a', '#8fb0a2'];
+  let fat = Object.entries(r.porCat).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
+  if (fat.length > 5) fat = [...fat.slice(0, 5), ['_', fat.slice(5).reduce((t, [, v]) => t + v, 0)]];
+  const tot = fat.reduce((t, [, v]) => t + v, 0); let off = 25;
+  $('#pizza').innerHTML = tot ? `<div class="pie"><svg width="120" height="120" viewBox="0 0 42 42" role="img" aria-label="Gastos por categoria">${fat.map(([, v], i) => {
+      const p = v / tot * 100, c = `<circle cx="21" cy="21" r="15.9155" fill="none" stroke="${cores[i]}" stroke-width="7" stroke-dasharray="${p} ${100 - p}" stroke-dashoffset="${off}"/>`; off -= p; return c;
+    }).join('')}</svg><div class="leg">${fat.map(([id, v], i) => `<span><span style="color:${cores[i]}">●</span> ${id === '_' ? 'Outras' : esc(catNome(id))} ${Math.round(v / tot * 100)}%</span>`).join('')}</div></div>` : '<p class="muted">Sem gastos neste mês.</p>';
+
+  // meta: valor guardado, prazo e quanto guardar por mês
+  const m = cfg.meta || {};
+  if (m.alvo > 0) {
+    const falta = Math.max(0, m.alvo - (m.guardado || 0)), pc = Math.min(100, (m.guardado || 0) / m.alvo * 100);
+    let prazo = '';
+    if (m.fim) {
+      const meses = Math.max(1, (+m.fim.slice(0, 4) - +agora.slice(0, 4)) * 12 + (+m.fim.slice(5, 7) - +agora.slice(5, 7)));
+      prazo = falta > 0 ? `Faltam ${meses} ${meses === 1 ? 'mês' : 'meses'} · guardar ${brl(falta / meses)} por mês` : 'Meta batida';
+    }
+    $('#meta').innerHTML = `<div class="tp" style="display:flex;justify-content:space-between;gap:8px"><strong>${esc(m.nome || 'Minha meta')}</strong><span class="num">${brl(m.guardado || 0)} / ${brl(m.alvo)}</span></div><div class="bar"><i style="width:${pc}%"></i></div><div class="muted" style="margin-top:4px">${prazo}</div>`;
+  } else $('#meta').innerHTML = '<p class="muted">Defina uma meta em Ajustes: nome, valor, quanto já guardou e até quando.</p>';
 
   $('#lista').innerHTML = r.l.map(t => {
     const dt = t.data ? ' · ' + t.data.slice(8) + '/' + t.data.slice(5, 7) : '';
@@ -306,7 +339,7 @@ function salvar() {
   if (!(d.valor > 0)) { aviso('Informe um valor maior que zero.'); return; }
   const alerta = projecao();
   d.criado = Date.now(); d.id = 't' + d.criado.toString(36) + Math.random().toString(36).slice(2, 6); d.ok = false;
-  txs.push(d); guarda(); mes = d.data.slice(0, 7); render(); fechar();
+  txs.push(d); guarda(); mes = d.data.slice(0, 7); render(); fechar(); ir('inicio');
   aviso(alerta ? 'Salvo. Atenção: ' + alerta : 'Lançamento salvo.'); sincroniza();
 }
 let tAviso;
@@ -348,6 +381,10 @@ async function sincroniza() {
 function montaCfg() {
   $('#cfg').innerHTML = `<label>Salário base por mês (R$)<input id="cSal" type="number" step="0.01" min="0" value="${cfg.salario}"></label>
     <label>Saldo do mês anterior (R$) neste mês<input id="cAnt" type="number" step="0.01" value="${cfg.anterior[mes] || 0}"></label>
+    <label class="full">Nome da meta<input id="mNome" type="text" value="${esc((cfg.meta || {}).nome || '')}"></label>
+    <label>Valor da meta (R$)<input id="mAlvo" type="number" step="0.01" min="0" value="${(cfg.meta || {}).alvo || 0}"></label>
+    <label>Já guardado (R$)<input id="mGuard" type="number" step="0.01" min="0" value="${(cfg.meta || {}).guardado || 0}"></label>
+    <label class="full">Prazo da meta<input id="mFim" type="month" value="${(cfg.meta || {}).fim || ''}"></label>
     <label class="full">Endereço do script da planilha (termina em /exec)<input id="cUrl" type="url" value="${esc(cfg.sheetUrl)}" placeholder="https://script.google.com/macros/s/.../exec"></label>
     <label class="full">Senha do script<input id="cTok" type="text" autocomplete="off" value="${esc(cfg.token)}"></label>` +
     CATS.map(([id, nome]) => `<label>Teto: ${esc(nome)} (0 = sem teto)<input id="t_${id}" type="number" step="1" min="0" value="${cfg.tetos[id] || 0}"></label>`).join('');
@@ -355,6 +392,7 @@ function montaCfg() {
 function salvaCfg() {
   cfg.salario = parseFloat($('#cSal').value) || 0;
   cfg.anterior[mes] = parseFloat($('#cAnt').value) || 0;
+  cfg.meta = {nome:$('#mNome').value.trim(), alvo:parseFloat($('#mAlvo').value) || 0, guardado:parseFloat($('#mGuard').value) || 0, fim:$('#mFim').value};
   cfg.sheetUrl = $('#cUrl').value.trim(); cfg.token = $('#cTok').value.trim();
   CATS.forEach(([id]) => cfg.tetos[id] = parseFloat($('#t_' + id).value) || 0);
   guarda(); render(); $('#cfgMsg').textContent = 'Ajustes salvos.'; sincroniza();
@@ -367,7 +405,13 @@ $('#fala').addEventListener('submit', e => { e.preventDefault(); if ($('#texto')
 ['dTipo','dValor','dCat','dData'].forEach(id => $('#' + id).addEventListener('input', projecao));
 $('#salvar').onclick = salvar; $('#descartar').onclick = fechar;
 $('#cfgSalvar').onclick = salvaCfg; $('#enviar').onclick = () => { $('#cfgMsg').textContent = cfg.sheetUrl ? 'Enviando…' : 'Preencha o endereço do script primeiro.'; sincroniza(); };
-$('#cfgBox').addEventListener('toggle', montaCfg);
+const ABAS = ['inicio', 'cartoes', 'lancar', 'ajustes'];
+function ir(a) {
+  ABAS.forEach(x => document.querySelector(`[data-aba="${x}"]`).hidden = x !== a);
+  document.querySelectorAll('[data-ir]').forEach(b => b.dataset.ir === a ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
+  scrollTo(0, 0);
+}
+document.querySelectorAll('[data-ir]').forEach(b => b.onclick = () => ir(b.dataset.ir));
 const vaiMes = k => { const [y, m] = mes.split('-'), d = new Date(+y, +m - 1 + k, 1); mes = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; render(); montaCfg(); sincroniza(); };
 $('#prev').onclick = () => vaiMes(-1); $('#next').onclick = () => vaiMes(1);
 $('#lista').addEventListener('click', async e => {
