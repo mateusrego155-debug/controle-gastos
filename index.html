@@ -287,6 +287,12 @@ function resumo(m) {
 const estado = (gasto, teto) => !teto ? 'ok' : gasto > teto ? 'over' : gasto >= teto * 0.8 ? 'warn' : 'ok';
 const catNome = id => nomeDe(CATS, id);
 
+/* não refaz um pedaço da tela se o conteúdo é igual: a atualização de 20s não pisca nada */
+(() => {
+  const d = Object.getOwnPropertyDescriptor(Element.prototype, 'innerHTML'), ult = new WeakMap(), ids = new Set(['pizza','tetos','lista','rows','alertas','meta','extTiles','hojeTiles','cartoes']);
+  Object.defineProperty(Element.prototype, 'innerHTML', {get: d.get, set(v) { if (ids.has(this.id)) { if (ult.get(this) === v) return; ult.set(this, v); } d.set.call(this, v); }});
+})();
+
 /* ---------- animações (desligam sozinhas se o celular pedir menos movimento) ---------- */
 const semMovimento = matchMedia('(prefers-reduced-motion:reduce)').matches;
 let tAnima;
@@ -311,7 +317,7 @@ function desenhaCartoes(r, COR) {
   ultR = r; ultCor = COR;
   const box = $('#cartoes'), n = ordem.length;
   box.style.height = (150 + PASSO * (n - 1)) + 'px';
-  box.innerHTML = ordem.map((id, p) => `<div class="cx" data-c="${id}" style="top:${p * PASSO}px;z-index:${p};background:${COR[id]}"><span>${nomeDe(FORMAS, id)}<small>fatura do mês</small></span><strong class="num">${brl(r.porForma[id] || 0)}</strong></div>`).join('') + '<p class="dica" style="position:absolute;left:0;right:0;top:' + (150 + PASSO * (n - 1) + 8) + 'px">Arraste o cartão da frente para o lado ou toque num de trás</p>';
+  box.innerHTML = ordem.map((id, p) => `<div class="cx" data-c="${id}" style="top:${p * PASSO}px;z-index:${p};background:${COR[id]}"><span>${nomeDe(FORMAS, id)}<small>fatura do mês</small></span><strong class="num">${brl(r.porForma[id] || 0)}</strong></div>`).join('') + '<p class="dica" style="position:absolute;left:0;right:0;top:' + (150 + PASSO * (n - 1) + 8) + 'px">Toque num cartão de trás para trazer ele pra frente</p>';
   box.style.marginBottom = '40px';
 }
 (function () {
@@ -329,8 +335,7 @@ function desenhaCartoes(r, COR) {
   const solta = () => {
     if (!el) return;
     const id = el.dataset.c, frente = id === ordem[ordem.length - 1];
-    if (frente && Math.abs(dx) > 70) ordem = [id, ...ordem.filter(x => x !== id)];
-    else if (!frente && !mexeu) ordem = [...ordem.filter(x => x !== id), id];
+    if (!frente && !mexeu) ordem = [...ordem.filter(x => x !== id), id];
     el.classList.remove('arrasta'); el.style.transform = ''; el = null; arrastando = false;
     box.querySelectorAll('.cx').forEach(c => { const p = ordem.indexOf(c.dataset.c); c.style.top = p * PASSO + 'px'; c.style.zIndex = p; });
   };
