@@ -70,11 +70,9 @@ button:active{transform:scale(.96)}
 .anima [data-aba]:not([hidden])>*:nth-child(5){animation-delay:.24s}
 .anima .bar i{animation:cresce .8s cubic-bezier(.2,.8,.2,1) .15s backwards}
 .anima .pie circle{animation:desenha .9s ease-out backwards}
-.fat{animation:sobe .4s ease backwards}
-.fat:nth-child(2){animation-delay:.06s}.fat:nth-child(3){animation-delay:.12s}.fat:nth-child(4){animation-delay:.18s}
-#status:not([hidden]){animation:entra .3s ease}
+.anima .fat{animation:sobe .4s ease backwards}
+.anima .fat:nth-child(2){animation-delay:.06s}.anima .fat:nth-child(3){animation-delay:.12s}.anima .fat:nth-child(4){animation-delay:.18s}
 .mic.on{animation:pulsa 1.2s infinite}
-.li{animation:entra .25s ease backwards}
 @keyframes gira{from{opacity:0;transform:rotate(-70deg) scale(.5)}to{opacity:1;transform:none}}
 .card{border:1px solid #17342a;border-radius:22px}
 .pie2{background:#0e211a;border-radius:22px;padding:18px;display:grid;place-items:center;margin-bottom:4px}
@@ -484,10 +482,10 @@ const ABAS = ['inicio','extrato','cartoes','lancar','ajustes'];
 function ir(a) {
   ABAS.forEach(x => document.querySelector(`[data-aba="${x}"]`).hidden = x !== a);
   document.querySelectorAll('[data-ir]').forEach(b => b.dataset.ir === a ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
-  $('#alertas').hidden = a !== 'inicio'; scrollTo(0, 0); anima(); render();
+  $('#alertas').hidden = a !== 'inicio'; scrollTo(0, 0); render();
 }
 document.querySelectorAll('[data-ir]').forEach(b => b.onclick = () => ir(b.dataset.ir));
-const vaiMes = k => { const [y, m] = mes.split('-'), d = new Date(+y, +m - 1 + k, 1); mes = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; anima(); render(); montaCfg(); sincroniza(); };
+const vaiMes = k => { const [y, m] = mes.split('-'), d = new Date(+y, +m - 1 + k, 1); mes = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; render(); montaCfg(); sincroniza(); };
 $('#prev').onclick = () => vaiMes(-1); $('#next').onclick = () => vaiMes(1);
 $('#lista').addEventListener('click', async e => {
   const id = e.target.dataset?.del; if (!id) return;
