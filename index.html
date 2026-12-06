@@ -86,9 +86,13 @@ button:active{transform:scale(.96)}
 .tile{background:#0e211a;border-radius:16px;padding:12px}
 .tile small{display:block;color:var(--muted);font-size:12px}.tile b{font-size:18px}
 .carteira{position:relative;touch-action:pan-y;user-select:none;-webkit-user-select:none}
-.cx{position:absolute;left:0;right:0;height:150px;border-radius:22px;padding:14px 16px;color:#fff;display:flex;justify-content:space-between;align-items:flex-start;font-size:17px;box-shadow:0 -6px 16px rgba(0,0,0,.35);transition:top .4s cubic-bezier(.3,1.4,.5,1),transform .4s cubic-bezier(.3,1.4,.5,1);cursor:grab}
+.cx{position:absolute;left:0;right:0;height:150px;border-radius:22px;padding:8px 16px;color:#fff;display:flex;justify-content:space-between;align-items:flex-start;font-size:16px;box-shadow:0 -6px 16px rgba(0,0,0,.35);transition:top .4s cubic-bezier(.3,1.4,.5,1),transform .4s cubic-bezier(.3,1.4,.5,1);cursor:grab}
 .cx.arrasta{transition:none;cursor:grabbing}
-.cx small{display:none}
+.cx small{display:block;opacity:.8;font-size:11px;font-weight:400;line-height:1.2}
+.cx .lg{width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.92);display:grid;place-items:center;font-weight:800;font-size:13px;flex:none}
+.cx .ni{display:flex;align-items:center;gap:10px}
+.cx .nm{line-height:1.15}
+.cx strong{margin-top:5px}
 .anima .cx{animation:sobe .45s ease backwards}
 .det{background:#0e211a;border-radius:20px;padding:14px;margin-top:6px}
 .det .cab{display:flex;align-items:center;gap:10px}
@@ -319,12 +323,12 @@ function contar(el, alvo) {
 
 /* ---------- carteira de cartões: arraste para o lado e o cartão vai pro fundo; toque num de trás e ele vem pra frente ---------- */
 let ordem = ['nubank', 'inter', 'bradesco', 'picpay'], arrastando = false, ultR = null, ultCor = null;
-const PASSO = 46;
+const PASSO = 46, SIGLA = {nubank:'nu', inter:'in', bradesco:'B', picpay:'P'};
 function desenhaCartoes(r, COR) {
   ultR = r; ultCor = COR;
   const box = $('#cartoes'), n = ordem.length;
   box.style.height = (150 + PASSO * (n - 1)) + 'px';
-  box.innerHTML = ordem.map((id, p) => `<div class="cx" data-c="${id}" style="top:${p * PASSO}px;z-index:${p};background:${COR[id]}"><span>${nomeDe(FORMAS, id)}<small>fatura do mês</small></span><strong class="num">${brl(r.porForma[id] || 0)}</strong></div>`).join('') + '<p class="dica" style="position:absolute;left:0;right:0;top:' + (150 + PASSO * (n - 1) + 8) + 'px">Toque num cartão de trás para trazer ele pra frente</p>';
+  box.innerHTML = ordem.map((id, p) => `<div class="cx" data-c="${id}" style="top:${p * PASSO}px;z-index:${p};background:${COR[id]}"><span class="ni"><span class="lg" style="color:${COR[id]}">${SIGLA[id]}</span><span class="nm">${nomeDe(FORMAS, id)}<small>Cartão de crédito</small></span></span><strong class="num">${brl(r.porForma[id] || 0)}</strong></div>`).join('') + '<p class="dica" style="position:absolute;left:0;right:0;top:' + (150 + PASSO * (n - 1) + 8) + 'px">Toque num cartão de trás para trazer ele pra frente</p>';
   box.style.marginBottom = '40px'; detalhe();
 }
 function detalhe() {
