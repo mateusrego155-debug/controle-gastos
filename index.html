@@ -482,7 +482,7 @@ const ABAS = ['inicio','extrato','cartoes','lancar','ajustes'];
 function ir(a) {
   ABAS.forEach(x => document.querySelector(`[data-aba="${x}"]`).hidden = x !== a);
   document.querySelectorAll('[data-ir]').forEach(b => b.dataset.ir === a ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
-  $('#alertas').hidden = a !== 'inicio'; scrollTo(0, 0); render();
+  $('#alertas').hidden = a !== 'inicio'; scrollTo(0, 0); if (a === 'cartoes') anima(); render();
 }
 document.querySelectorAll('[data-ir]').forEach(b => b.onclick = () => ir(b.dataset.ir));
 const vaiMes = k => { const [y, m] = mes.split('-'), d = new Date(+y, +m - 1 + k, 1); mes = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; render(); montaCfg(); sincroniza(); };
@@ -514,7 +514,7 @@ if (SR) {
 }
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
-anima(); render(); montaCfg(); sincroniza();
+render(); montaCfg(); sincroniza();
 setInterval(() => { if (!document.hidden) sincroniza(); }, 20000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) sincroniza(); });
 
