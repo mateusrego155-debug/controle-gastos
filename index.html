@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Controle de Gastos</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0e6b52">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+/* layout: uma coluna no celular, duas colunas (resumo | lançamentos) no computador */
+:root{--bg:#f2f5f3;--card:#fff;--ink:#13201a;--muted:#5a6a62;--line:#dbe3de;--accent:#0e6b52;--accent-ink:#fff;--ok:#1d8a5a;--warn:#b26b00;--bad:#c0352b;--tint:#e6f1ec;--disp:system-ui,"Segoe UI",Roboto,sans-serif;--body:system-ui,"Segoe UI",Roboto,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1512;--card:#17211c;--ink:#e8f0ec;--muted:#9bb0a6;--line:#2a3a33;--accent:#4cc79d;--accent-ink:#08201a;--ok:#4cc79d;--warn:#e6a23c;--bad:#ff7a6b;--tint:#1d2c25;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1512;--card:#17211c;--ink:#e8f0ec;--muted:#9bb0a6;--line:#2a3a33;--accent:#4cc79d;--accent-ink:#08201a;--ok:#4cc79d;--warn:#e6a23c;--bad:#ff7a6b;--tint:#1d2c25;color-scheme:dark}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:400 15px/1.45 var(--body)}
+h1,h2,.num{font-family:var(--disp);font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.wrap{max-width:1000px;margin:0 auto;padding:16px}
+.grid{display:grid;gap:16px}
+@media (min-width:880px){.grid{grid-template-columns:420px 1fr;align-items:start}}
+.col{display:grid;gap:16px;min-width:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+h2{font-size:15px;margin:0 0 12px;letter-spacing:.01em}
+button,input,select{font:inherit;color:inherit}
+input,select{width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+button{min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);cursor:pointer}
+button.main{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+label{display:grid;gap:4px;font-size:13px;color:var(--muted)}
+.muted{color:var(--muted);font-size:13px}
+#mesLabel::first-letter{text-transform:uppercase}
+[hidden]{display:none!important}
+</style>
+<main class="wrap">
+<header style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px">
+  <h1 style="font-size:22px;margin:0">Controle de Gastos</h1>
+  <div style="display:flex;align-items:center;gap:4px">
+    <button id="prev" aria-label="Mês anterior">‹</button>
+    <strong id="mesLabel" style="min-width:130px;text-align:center"></strong>
+    <button id="next" aria-label="Próximo mês">›</button>
+  </div>
+</header>
+<p id="sync" class="muted" style="margin:0 0 8px"></p>
+<p id="status" class="muted" role="status" hidden></p>
+<div id="alertas" style="display:grid;gap:8px;margin-bottom:16px"></div>
+
+<div class="grid">
+<div class="col">
+
+<style>
+.hero .big{font-size:40px;line-height:1.1;margin:4px 0 8px}
+.pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:600;background:var(--tint)}
+.pill.ok{color:var(--ok)}.pill.bad{color:var(--bad)}
+.rows{display:grid;gap:6px;margin-top:12px}
+.rows div{display:flex;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding-top:6px}
+.bad{color:var(--bad)}.ok{color:var(--ok)}
+</style>
+<section class="card hero" aria-labelledby="hSaldo">
+  <h2 id="hSaldo">Saldo real do mês</h2>
+  <div class="big num" id="saldo">R$ 0,00</div>
+  <span class="pill" id="saldoPill"></span>
+  <div class="rows" id="rows"></div>
+</section>
+
+<style>
+.say{display:flex;gap:8px}
+.mic{width:52px;flex:none;font-size:20px}
+.mic.on{background:var(--bad);color:#fff;border-color:var(--bad)}
+.dg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.dg .full{grid-column:1/-1}
+.proj{margin-top:10px;padding:8px 10px;border-radius:10px;background:var(--tint);font-size:13px}
+</style>
+<section class="card" aria-labelledby="hLanc">
+  <h2 id="hLanc">Novo lançamento</h2>
+  <form id="fala" class="say">
+    <input id="texto" type="text" placeholder="Ex.: pizza 65 no Inter" aria-label="Descreva o gasto" autocomplete="off">
+    <button type="button" id="mic" class="mic" aria-label="Falar o gasto" hidden>🎤</button>
+    <button type="submit" class="main">Lançar</button>
+  </form>
+  <p class="muted" style="margin:8px 0 0">Fale ou digite valor, o que foi e a forma de pagamento. Você confere antes de salvar.</p>
+  <div id="draft" hidden>
+    <div class="dg">
+      <label>Tipo<select id="dTipo"><option value="saida">Gasto</option><option value="entrada">Entrada</option></select></label>
+      <label>Valor (R$)<input id="dValor" type="number" inputmode="decimal" step="0.01" min="0"></label>
+      <label class="full">Descrição<input id="dDesc" type="text"></label>
+      <label>Categoria<select id="dCat"></select></label>
+      <label id="dFormaL">Pagamento<select id="dForma"></select></label>
+      <label class="full">Data<input id="dData" type="date"></label>
+    </div>
+    <div class="proj" id="proj" hidden></div>
+    <div style="display:flex;gap:8px;margin-top:12px">
+      <button type="button" id="salvar" class="main" style="flex:1">Confirmar</button>
+      <button type="button" id="descartar">Descartar</button>
+    </div>
+  </div>
+</section>
+
+<style>
+.tt{display:grid;gap:12px}
+.tt .top{display:flex;justify-content:space-between;gap:8px}
+.bar{height:8px;border-radius:99px;background:var(--tint);overflow:hidden;margin-top:4px}
+.bar i{display:block;height:100%;background:var(--ok)}
+.bar i.warn{background:var(--warn)}.bar i.over{background:var(--bad)}
+</style>
+<section class="card" aria-labelledby="hTeto">
+  <h2 id="hTeto">Tetos por categoria</h2>
+  <div class="tt" id="tetos"></div>
+</section>
+
+</div>
+<div class="col">
+
+<section class="card" aria-labelledby="hCart">
+  <h2 id="hCart">Faturas no mês</h2>
+  <div class="rows" id="cartoes" style="margin-top:0"></div>
+</section>
+
+<style>
+.li{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:10px 0;border-top:1px solid var(--line)}
+.li:first-child{border-top:0}
+.li .v{font-family:var(--disp);font-variant-numeric:tabular-nums;text-align:right}
+.li button{min-height:32px;padding:2px 10px;font-size:13px;justify-self:end}
+</style>
+<section class="card" aria-labelledby="hList">
+  <h2 id="hList">Lançamentos do mês</h2>
+  <div id="lista"></div>
+</section>
+
+<section class="card">
+  <details id="cfgBox">
+    <summary style="cursor:pointer;font-weight:600">Ajustes: salário, saldo anterior e tetos</summary>
+    <div class="dg" id="cfg"></div>
+    <button type="button" id="cfgSalvar" class="main" style="margin-top:12px">Salvar ajustes</button>
+    <button type="button" id="enviar" style="margin-top:8px">Enviar para a planilha agora</button>
+    <p class="muted" id="cfgMsg" role="status"></p>
+  </details>
+</section>
+
+</div>
+</div>
+</main>
+
+<script>
+const $ = s => document.querySelector(s);
+const brl = n => n.toLocaleString('pt-BR', {style:'currency', currency:'BRL'});
+const norm = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sum = a => a.reduce((s, t) => s + (Number(t.valor) || 0), 0);
+const hoje = () => new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+
+// [id, nome, palavras-chave sem acento]; a primeira categoria que casar vence
+const CATS = [
+  ['gasolina','Gasolina','gasolina|combustivel|abasteci|posto'],
+  ['assinaturas','Assinaturas e fixos','academia|suno|youtube|gran cursos?|prime|claro|spotify|netflix|seguro|internet|assinatura|mensalidade'],
+  ['igreja','Dízimo e igreja','dizimo|oferta|igreja'],
+  ['saude','Saúde','farmacia|remedio|exame|consulta|drogaria|hospital|dentista'],
+  ['transporte','Transporte','uber|99|estacionamento|onibus|pedagio|taxi|moto'],
+  ['compras','Compras','shopee|amazon|mercado livre|renner|havan|roupa|tenis|camisa|natura|loja|presente|buque|flor'],
+  ['lazer','Lazer','cinema|ingresso|show|shopping|jogo|viagem'],
+  ['comida','Comida fora','pizza|sushi|pastel|lanche|almoco|jantar|ifood|espeto|espetinho|sorvete|acai|hamburguer|subway|giraffas|padaria|pao|restaurante|rodizio|cafe|bolo|frango|brownie|doce'],
+  ['familia','Família','pai|mae|amor|sogro|sogra|irmao|vovo'],
+  ['outros','Outros','']
+];
+const FORMAS = [['pix','Pix / débito'],['dinheiro','Dinheiro'],['nubank','Nubank'],['inter','Inter'],['bradesco','Bradesco'],['picpay','PicPay']];
+const CARTAO = new Set(['nubank','inter','bradesco','picpay']);
+const DEF = {salario:1600, anterior:{}, sheetUrl:'', token:'', apagar:[], tetos:{comida:350, gasolina:250, transporte:100, compras:150, saude:100, lazer:100, assinaturas:330, familia:100, igreja:0, outros:100}};
+const nomeDe = (lista, id) => (lista.find(x => x[0] === id) || [0, id])[1];
+
+/* ---------- dados guardados no celular ---------- */
+const LS = 'controle-gastos.v1';
+let cfg = structuredClone(DEF), txs = [], mes = hoje().slice(0, 7), apagar = null, base = '', falando = false, sincronizando = false;
+try {
+  const g = JSON.parse(localStorage.getItem(LS) || '{}');
+  cfg = {...DEF, ...(g.cfg || {}), tetos:{...DEF.tetos, ...((g.cfg || {}).tetos || {})}}; txs = g.txs || [];
+} catch (e) {}
+function guarda() {
+  try { localStorage.setItem(LS, JSON.stringify({cfg, txs})); }
+  catch (e) { aviso('Não consegui guardar no celular (sem espaço?).'); }
+}
+navigator.storage?.persist?.().catch(() => {});
+
+/* ---------- entendimento da frase ---------- */
+const U = {zero:0,um:1,uma:1,dois:2,duas:2,tres:3,quatro:4,cinco:5,seis:6,sete:7,oito:8,nove:9,dez:10,onze:11,doze:12,treze:13,catorze:14,quatorze:14,quinze:15,dezesseis:16,dezessete:17,dezoito:18,dezenove:19,vinte:20,trinta:30,quarenta:40,cinquenta:50,sessenta:60,setenta:70,oitenta:80,noventa:90,cem:100,cento:100,duzentos:200,trezentos:300,quatrocentos:400,quinhentos:500,seiscentos:600,setecentos:700,oitocentos:800,novecentos:900};
+// Prefere o número dito logo antes de "reais"; senão o último. "um pastel" sozinho não vira valor.
+function palavras(t) {
+  const tk = t.split(/\s+/), runs = []; let r = null;
+  tk.forEach((w, i) => {
+    if (U[w] !== undefined || w === 'mil') {
+      if (!r) runs.push(r = {v:0, c:0, end:i});
+      if (w === 'mil') { r.v += (r.c || 1) * 1000; r.c = 0; } else r.c += U[w];
+      r.end = i;
+    } else if (!(w === 'e' && r && U[tk[i + 1]] !== undefined)) r = null;
+  });
+  const pick = runs.find(x => /^reais?$/.test(tk[x.end + 1] || '')) || runs[runs.length - 1];
+  return pick ? pick.v + pick.c : 0;
+}
+const NUM = /(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d{1,2}))?/;
+function parse(t) {
+  const n = norm(t);
+  const entrada = /\b(recebi|ganhei|entrada|salario|extra|depositaram|caiu)\b/.test(n);
+  const m = n.match(NUM);
+  const valor = m ? parseFloat(m[1].replace(/\./g, '') + '.' + (m[2] || '0')) : palavras(n);
+  const fm = n.match(/\b(nubank|inter|bradesco|picpay|dinheiro|especie)\b/);
+  const forma = fm ? (fm[1] === 'especie' ? 'dinheiro' : fm[1]) : 'pix';
+  const cat = entrada ? 'outros' : CATS.find(c => c[2] && new RegExp('\\b(?:' + c[2] + ')\\b').test(n))?.[0] || 'outros';
+  let desc = t.replace(/r\$\s*/gi, '').replace(NUM, '').replace(/\b(reais|real)\b/gi, '')
+    .replace(/\b(no|na|em|com|pelo|pela|de|do|da)\s+(nubank|inter|bradesco|picpay|dinheiro|pix|d[eé]bito|esp[eé]cie)\b/gi, '')
+    .replace(/\b(nubank|inter|bradesco|picpay|dinheiro|pix)\b/gi, '');
+  if (!m) desc = desc.replace(new RegExp('(?<![\\p{L}])(?:' + Object.keys(U).join('|') + '|três|mil)(?![\\p{L}])', 'giu'), '').replace(/\se(?=\s|$)/g, '');
+  desc = desc.replace(/\s(por)\s*$/i, '').replace(/\s+/g, ' ').trim();
+  desc = desc ? desc[0].toUpperCase() + desc.slice(1) : (entrada ? 'Entrada' : 'Gasto');
+  return {tipo: entrada ? 'entrada' : 'saida', valor, cat, forma, desc, data: hoje()};
+}
+
+/* ---------- contas do mês ---------- */
+function resumo(m) {
+  const l = txs.filter(t => (t.data || '').startsWith(m));
+  const saidas = l.filter(t => t.tipo !== 'entrada');
+  const ent = cfg.salario + (cfg.anterior[m] || 0) + sum(l.filter(t => t.tipo === 'entrada'));
+  const deb = sum(saidas.filter(t => !CARTAO.has(t.forma)));
+  const car = sum(saidas.filter(t => CARTAO.has(t.forma)));
+  const porCat = {}, porForma = {};
+  saidas.forEach(t => { porCat[t.cat] = (porCat[t.cat] || 0) + t.valor; porForma[t.forma] = (porForma[t.forma] || 0) + t.valor; });
+  return {l, ent, deb, car, saldo: ent - deb - car, bolso: ent - deb, porCat, porForma};
+}
+const estado = (gasto, teto) => !teto ? 'ok' : gasto > teto ? 'over' : gasto >= teto * 0.8 ? 'warn' : 'ok';
+const catNome = id => nomeDe(CATS, id);
+
+/* ---------- tela ---------- */
+function render() {
+  const r = resumo(mes), [y, mm] = mes.split('-');
+  $('#mesLabel').textContent = new Date(+y, +mm - 1, 1).toLocaleDateString('pt-BR', {month:'long', year:'numeric'});
+  const s = $('#saldo'); s.textContent = brl(r.saldo); s.className = 'big num ' + (r.saldo < 0 ? 'bad' : 'ok');
+  const p = $('#saldoPill'); p.textContent = r.saldo < 0 ? 'No vermelho' : 'No azul'; p.className = 'pill ' + (r.saldo < 0 ? 'bad' : 'ok');
+  $('#rows').innerHTML = [
+    ['Entradas (salário, saldo anterior e extras)', brl(r.ent)],
+    ['Gastos no Pix, débito e dinheiro', '− ' + brl(r.deb)],
+    ['Faturas nos cartões', '− ' + brl(r.car)],
+    ['No bolso agora (sem as faturas)', brl(r.bolso)]
+  ].map(([a, b]) => `<div><span>${a}</span><strong class="num">${b}</strong></div>`).join('');
+
+  const al = [];
+  CATS.forEach(([id, nome]) => {
+    const t = cfg.tetos[id], g = r.porCat[id] || 0, e = estado(g, t);
+    if (e !== 'ok') al.push(`<div class="card ${e === 'over' ? 'bad' : ''}" style="padding:10px 14px;border-color:var(--${e === 'over' ? 'bad' : 'warn'})"><strong>${esc(nome)}</strong> ${e === 'over' ? 'passou do teto' : 'está perto do teto'}: ${brl(g)} de ${brl(t)}.</div>`);
+  });
+  $('#alertas').innerHTML = al.join('');
+
+  $('#tetos').innerHTML = CATS.map(([id, nome]) => {
+    const t = cfg.tetos[id], g = r.porCat[id] || 0, e = estado(g, t);
+    if (!t && !g) return '';
+    const w = t ? Math.min(100, g / t * 100) : 0;
+    return `<div><div class="top"><span>${esc(nome)}</span><span class="num">${brl(g)}${t ? ' de ' + brl(t) : ''}</span></div>${t ? `<div class="bar"><i class="${e === 'ok' ? '' : e}" style="width:${w}%"></i></div>` : ''}</div>`;
+  }).join('') || '<p class="muted">Sem gastos neste mês.</p>';
+
+  $('#cartoes').innerHTML = FORMAS.filter(f => CARTAO.has(f[0])).map(([id, nome]) =>
+    `<div><span>${nome}</span><strong class="num">${brl(r.porForma[id] || 0)}</strong></div>`).join('');
+
+  const lista = r.l.slice().sort((a, b) => b.data.localeCompare(a.data) || (b.criado || 0) - (a.criado || 0));
+  $('#lista').innerHTML = lista.map(t => {
+    const [, m2, d] = t.data.split('-');
+    return `<div class="li"><span>${esc(t.desc)}</span><span class="v ${t.tipo === 'entrada' ? 'ok' : ''}">${t.tipo === 'entrada' ? '+ ' : ''}${brl(t.valor)}</span>
+      <span class="muted">${t.tipo === 'entrada' ? 'Entrada' : esc(catNome(t.cat)) + ' · ' + esc(nomeDe(FORMAS, t.forma))} · ${d}/${m2}</span>
+      <button type="button" data-del="${esc(t.id)}">${apagar === t.id ? 'Apagar?' : 'Apagar'}</button></div>`;
+  }).join('') || '<p class="muted">Nenhum lançamento neste mês.</p>';
+
+  const pend = txs.filter(t => !t.ok).length + cfg.apagar.length;
+  $('#sync').textContent = !cfg.sheetUrl ? 'Planilha não ligada (veja Ajustes). Os lançamentos ficam só neste celular.'
+    : pend ? `Planilha: ${pend} ${pend === 1 ? 'item' : 'itens'} para enviar.` : 'Planilha: tudo enviado.';
+}
+
+/* ---------- lançamento: rascunho, projeção do teto, salvar ---------- */
+const readDraft = () => ({tipo:$('#dTipo').value, valor:Math.round((parseFloat($('#dValor').value) || 0) * 100) / 100, desc:$('#dDesc').value.trim() || 'Sem descrição', cat:$('#dCat').value, forma:$('#dForma').value, data:$('#dData').value || hoje()});
+function projecao() {
+  const d = readDraft(), box = $('#proj');
+  $('#dFormaL').hidden = d.tipo === 'entrada';
+  const t = cfg.tetos[d.cat];
+  if (d.tipo === 'entrada' || !t || !d.valor) { box.hidden = true; return ''; }
+  const g = (resumo(d.data.slice(0, 7)).porCat[d.cat] || 0) + d.valor, e = estado(g, t);
+  const msg = `${catNome(d.cat)}: ${brl(g)} de ${brl(t)} (${Math.round(g / t * 100)}% do teto).`;
+  box.hidden = false; box.textContent = msg; box.style.color = e === 'over' ? 'var(--bad)' : e === 'warn' ? 'var(--warn)' : '';
+  return e === 'ok' ? '' : msg;
+}
+function abrir(texto) {
+  const d = parse(texto);
+  $('#dTipo').value = d.tipo; $('#dValor').value = d.valor || ''; $('#dDesc').value = d.desc;
+  $('#dCat').value = d.cat; $('#dForma').value = d.forma; $('#dData').value = d.data;
+  $('#draft').hidden = false; projecao(); $('#dValor').focus();
+}
+function fechar() { $('#draft').hidden = true; $('#texto').value = ''; base = ''; }
+function salvar() {
+  const d = readDraft();
+  if (!(d.valor > 0)) { aviso('Informe um valor maior que zero.'); return; }
+  const alerta = projecao();
+  d.criado = Date.now(); d.id = 't' + d.criado.toString(36) + Math.random().toString(36).slice(2, 6); d.ok = false;
+  txs.push(d); guarda(); mes = d.data.slice(0, 7); render(); fechar();
+  aviso(alerta ? 'Salvo. Atenção: ' + alerta : 'Lançamento salvo.'); sincroniza();
+}
+let tAviso;
+function aviso(t) { const s = $('#status'); s.hidden = false; s.textContent = t; clearTimeout(tAviso); tAviso = setTimeout(() => s.hidden = true, 7000); }
+
+/* ---------- envio para a planilha do Google (Apps Script) ---------- */
+// Reenviar é seguro: o script ignora um id que já está na planilha.
+async function sincroniza() {
+  if (sincronizando || !cfg.sheetUrl || !navigator.onLine) return;
+  const pend = txs.filter(t => !t.ok), del = cfg.apagar.slice();
+  if (!pend.length && !del.length) return;
+  sincronizando = true;
+  try {
+    const novos = pend.map(t => ({id:t.id, data:t.data, tipo:t.tipo === 'entrada' ? 'Entrada' : 'Gasto', valor:t.valor, categoria:t.tipo === 'entrada' ? 'Entrada' : catNome(t.cat), pagamento:t.tipo === 'entrada' ? '' : nomeDe(FORMAS, t.forma), desc:t.desc}));
+    const r = await fetch(cfg.sheetUrl, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify({token:cfg.token, novos, apagar:del})});
+    const j = await r.json();
+    if (!j.ok) throw new Error(j.erro || 'resposta inesperada');
+    pend.forEach(t => t.ok = true); cfg.apagar = cfg.apagar.filter(id => !del.includes(id));
+    guarda(); $('#cfgMsg').textContent = 'Planilha atualizada.';
+  } catch (e) {
+    $('#cfgMsg').textContent = 'Não consegui enviar para a planilha: ' + e.message + '. Tento de novo quando houver internet.';
+  } finally { sincronizando = false; render(); }
+}
+
+/* ---------- ajustes ---------- */
+function montaCfg() {
+  $('#cfg').innerHTML = `<label>Salário base por mês (R$)<input id="cSal" type="number" step="0.01" min="0" value="${cfg.salario}"></label>
+    <label>Saldo do mês anterior (R$) neste mês<input id="cAnt" type="number" step="0.01" value="${cfg.anterior[mes] || 0}"></label>
+    <label class="full">Endereço do script da planilha (termina em /exec)<input id="cUrl" type="url" value="${esc(cfg.sheetUrl)}" placeholder="https://script.google.com/macros/s/.../exec"></label>
+    <label class="full">Senha do script<input id="cTok" type="text" autocomplete="off" value="${esc(cfg.token)}"></label>` +
+    CATS.map(([id, nome]) => `<label>Teto: ${esc(nome)} (0 = sem teto)<input id="t_${id}" type="number" step="1" min="0" value="${cfg.tetos[id] || 0}"></label>`).join('');
+}
+function salvaCfg() {
+  cfg.salario = parseFloat($('#cSal').value) || 0;
+  cfg.anterior[mes] = parseFloat($('#cAnt').value) || 0;
+  cfg.sheetUrl = $('#cUrl').value.trim(); cfg.token = $('#cTok').value.trim();
+  CATS.forEach(([id]) => cfg.tetos[id] = parseFloat($('#t_' + id).value) || 0);
+  guarda(); render(); $('#cfgMsg').textContent = 'Ajustes salvos.'; sincroniza();
+}
+
+/* ---------- eventos ---------- */
+$('#dCat').innerHTML = CATS.map(c => `<option value="${c[0]}">${c[1]}</option>`).join('');
+$('#dForma').innerHTML = FORMAS.map(f => `<option value="${f[0]}">${f[1]}</option>`).join('');
+$('#fala').addEventListener('submit', e => { e.preventDefault(); if ($('#texto').value.trim()) abrir($('#texto').value); });
+['dTipo','dValor','dCat','dData'].forEach(id => $('#' + id).addEventListener('input', projecao));
+$('#salvar').onclick = salvar; $('#descartar').onclick = fechar;
+$('#cfgSalvar').onclick = salvaCfg; $('#enviar').onclick = () => { $('#cfgMsg').textContent = cfg.sheetUrl ? 'Enviando…' : 'Preencha o endereço do script primeiro.'; sincroniza(); };
+$('#cfgBox').addEventListener('toggle', montaCfg);
+const vaiMes = k => { const [y, m] = mes.split('-'), d = new Date(+y, +m - 1 + k, 1); mes = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; render(); montaCfg(); };
+$('#prev').onclick = () => vaiMes(-1); $('#next').onclick = () => vaiMes(1);
+$('#lista').addEventListener('click', e => {
+  const id = e.target.dataset?.del; if (!id) return;
+  if (apagar !== id) { apagar = id; render(); return; }
+  apagar = null;
+  const t = txs.find(x => x.id === id);
+  txs = txs.filter(x => x.id !== id);
+  if (t?.ok) cfg.apagar.push(id); // já está na planilha: pedir para remover lá também
+  guarda(); render(); sincroniza();
+});
+addEventListener('online', sincroniza);
+
+/* ---------- voz (reconhecimento do navegador, em português) ---------- */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+if (SR) {
+  const mic = $('#mic'), rec = new SR();
+  rec.lang = 'pt-BR'; rec.interimResults = true; rec.continuous = false;
+  rec.onresult = e => { let t = ''; for (const r of e.results) t += r[0].transcript; $('#texto').value = (base + ' ' + t).trim(); };
+  rec.onstart = () => { falando = true; mic.classList.add('on'); };
+  rec.onend = () => { falando = false; mic.classList.remove('on'); if ($('#texto').value.trim()) abrir($('#texto').value); };
+  rec.onerror = e => aviso(e.error === 'not-allowed' ? 'Permita o microfone nas configurações do navegador.' : 'Não entendi. Tente de novo.');
+  mic.hidden = false;
+  mic.onclick = () => { if (falando) { rec.stop(); return; } base = $('#texto').value.trim(); try { rec.start(); } catch (e) {} };
+}
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+render(); montaCfg(); sincroniza();
+
+/* autoverificação da frase falada */
+console.assert(parse('pizza 65 no Inter').valor === 65 && parse('pizza 65 no Inter').forma === 'inter' && parse('pizza 65 no Inter').cat === 'comida');
+console.assert(parse('gasolina cinquenta reais').valor === 50 && parse('gasolina cinquenta reais').cat === 'gasolina');
+console.assert(parse('recebi 1.250,50 extra').valor === 1250.5 && parse('recebi 1.250,50 extra').tipo === 'entrada');
+console.assert(parse('comprei um pastel por vinte reais').valor === 20);
+</script>
+</body>
+</html>
