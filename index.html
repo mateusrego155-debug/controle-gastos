@@ -85,11 +85,12 @@ button:active{transform:scale(.96)}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .tile{background:#0e211a;border-radius:16px;padding:12px}
 .tile small{display:block;color:var(--muted);font-size:12px}.tile b{font-size:18px}
-.carteira{padding-top:6px}
-.carteira .fat{height:96px;margin-top:-52px;align-items:flex-start;box-shadow:0 -6px 16px rgba(0,0,0,.35);border-radius:22px;font-size:17px}
-.carteira .fat:first-child{margin-top:0}
-.carteira .fat:last-child{height:130px}
-.carteira .fat small{display:block;opacity:.8;font-size:12px}
+.carteira{position:relative;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.cx{position:absolute;left:0;right:0;height:150px;border-radius:22px;padding:14px 16px;color:#fff;display:flex;justify-content:space-between;align-items:flex-start;font-size:17px;box-shadow:0 -6px 16px rgba(0,0,0,.35);transition:top .4s cubic-bezier(.3,1.4,.5,1),transform .4s cubic-bezier(.3,1.4,.5,1);cursor:grab}
+.cx.arrasta{transition:none;cursor:grabbing}
+.cx small{display:none}
+.anima .cx{animation:sobe .45s ease backwards}
+.dica{font-size:12px;color:var(--muted);text-align:center;margin-top:10px}
 .dia{font-size:13px;color:var(--muted);margin:14px 0 2px}
 .sonho{border-radius:22px;padding:16px;background:linear-gradient(160deg,#1b4a37,#12271e);position:relative}
 .sonho .pc{position:absolute;right:14px;top:14px;background:var(--accent);color:var(--accent-ink);font-weight:700;border-radius:99px;padding:2px 10px;font-size:13px}
@@ -303,6 +304,39 @@ function contar(el, alvo) {
   requestAnimationFrame(passo);
 }
 
+/* ---------- carteira de cartões: arraste para o lado e o cartão vai pro fundo; toque num de trás e ele vem pra frente ---------- */
+let ordem = ['picpay', 'bradesco', 'inter', 'nubank'], arrastando = false, ultR = null, ultCor = null;
+const PASSO = 46;
+function desenhaCartoes(r, COR) {
+  ultR = r; ultCor = COR;
+  const box = $('#cartoes'), n = ordem.length;
+  box.style.height = (150 + PASSO * (n - 1)) + 'px';
+  box.innerHTML = ordem.map((id, p) => `<div class="cx" data-c="${id}" style="top:${p * PASSO}px;z-index:${p};background:${COR[id]}"><span>${nomeDe(FORMAS, id)}<small>fatura do mês</small></span><strong class="num">${brl(r.porForma[id] || 0)}</strong></div>`).join('') + '<p class="dica" style="position:absolute;left:0;right:0;top:' + (150 + PASSO * (n - 1) + 8) + 'px">Arraste o cartão da frente para o lado ou toque num de trás</p>';
+  box.style.marginBottom = '40px';
+}
+(function () {
+  const box = $('#cartoes'); let el = null, x0 = 0, dx = 0, mexeu = false;
+  box.addEventListener('pointerdown', e => {
+    const c = e.target.closest('.cx'); if (!c) return;
+    el = c; x0 = e.clientX; dx = 0; mexeu = false; arrastando = true;
+    if (c.dataset.c === ordem[ordem.length - 1]) { c.classList.add('arrasta'); c.setPointerCapture(e.pointerId); }
+  });
+  box.addEventListener('pointermove', e => {
+    if (!el || el.dataset.c !== ordem[ordem.length - 1]) return;
+    dx = e.clientX - x0; if (Math.abs(dx) > 6) mexeu = true;
+    el.style.transform = `translateX(${dx}px) rotate(${dx / 25}deg)`;
+  });
+  const solta = () => {
+    if (!el) return;
+    const id = el.dataset.c, frente = id === ordem[ordem.length - 1];
+    if (frente && Math.abs(dx) > 70) ordem = [id, ...ordem.filter(x => x !== id)];
+    else if (!frente && !mexeu) ordem = [...ordem.filter(x => x !== id), id];
+    el.classList.remove('arrasta'); el.style.transform = ''; el = null; arrastando = false;
+    box.querySelectorAll('.cx').forEach(c => { const p = ordem.indexOf(c.dataset.c); c.style.top = p * PASSO + 'px'; c.style.zIndex = p; });
+  };
+  box.addEventListener('pointerup', solta); box.addEventListener('pointercancel', solta);
+})();
+
 /* ---------- tela ---------- */
 function render() {
   const r = resumo(mes), [y, mm] = mes.split('-');
@@ -332,8 +366,7 @@ function render() {
   }).join('') || '<p class="muted">Sem gastos neste mês.</p>';
 
   const COR = {nubank:'#7a2dbd', inter:'#e8761c', bradesco:'#c1272d', picpay:'#21a35a'};
-  $('#cartoes').innerHTML = FORMAS.filter(f => CARTAO.has(f[0])).map(([id, nome]) =>
-    `<div class="fat" style="background:${COR[id]}"><span>${nome}</span><strong class="num">${brl(r.porForma[id] || 0)}</strong></div>`).join('');
+  if (!arrastando) desenhaCartoes(r, COR);
 
   // dá pra gastar hoje: só no mês atual
   const agora = hoje(), atual = mes === agora.slice(0, 7);
