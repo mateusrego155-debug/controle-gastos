@@ -100,10 +100,10 @@ button:active{transform:scale(.96)}
 @keyframes volta1{40%{transform:translateY(calc(var(--dy) * .4)) rotateX(-5deg) scale(.99)}100%{transform:translateY(var(--dy)) rotateX(0) scale(.98)}}
 .cx.sai{animation:vai .28s ease-in forwards}
 @keyframes vai{to{transform:translateY(70px) scale(.86);opacity:0}}
-.det.sai{animation:detvai .35s ease-in-out forwards}
-@keyframes detvai{to{opacity:0;transform:translateY(24px)}}
-.det.vem{animation:detvem .7s cubic-bezier(.22,1,.36,1) .15s backwards}
-@keyframes detvem{from{opacity:0;transform:translateY(24px)}}
+.det.sai{animation:detvai .45s cubic-bezier(.45,0,.2,1) forwards}
+@keyframes detvai{from{clip-path:inset(0 0 0 0 round 20px)}to{opacity:0;clip-path:inset(0 0 100% 0 round 20px)}}
+.det.vem{animation:detvem .6s cubic-bezier(.22,1,.36,1) .75s backwards}
+@keyframes detvem{from{opacity:0;clip-path:inset(0 0 100% 0 round 20px)}to{opacity:1;clip-path:inset(0 0 0 0 round 20px)}}
 .cx.volta{animation:volta .7s cubic-bezier(.22,1,.36,1) backwards;animation-delay:calc(var(--i) * 70ms)}
 @keyframes volta{from{transform:translateY(-34px) scale(.92);opacity:0}}
 .cx.arrasta{transition:none;cursor:grabbing}
@@ -377,21 +377,24 @@ function detalhe() {
 function abreCartao(id) {
   const dy = ordem.indexOf(id) * PASSO;
   aberto = id; desenhaCartoes(ultR, ultCor); detalhe();
-  const c = $('#cartoes .cx'), dt = $('#cartDet .det'); c.style.setProperty('--dy', dy + 'px'); c.classList.add('vem'); dt.classList.add('vem'); setTimeout(() => { c.classList.remove('vem'); dt.classList.remove('vem'); }, 1100);
+  const c = $('#cartoes .cx'), dt = $('#cartDet .det'); c.style.setProperty('--dy', dy + 'px'); c.classList.add('vem'); dt.classList.add('vem'); setTimeout(() => { c.classList.remove('vem'); dt.classList.remove('vem'); }, 1500);
 }
 const EMO = {gasolina:'⛽', assinaturas:'🔁', igreja:'🙏', saude:'💊', transporte:'🚌', compras:'🛍️', lazer:'🎟️', comida:'🍕', familia:'👨‍👩‍👧', outros:'📦', _:'📦'};
 const bonito = t => t.toLowerCase().replace(/(^|\s)(\S)/g, (m, a, b) => a + b.toUpperCase()).replace(/ (De|Da|Do|Das|Dos|E)(?= )/g, x => x.toLowerCase());
 let saindo = false;
 function fechaCartao() {
   if (saindo) return; saindo = true;
-  const cx = $('#cartoes .cx'); cx.style.setProperty('--dy', (ordem.length - 1) * PASSO + 'px'); cx.classList.add('volta1');
+  // 1º fecha as informações; 2º devolve o cartão para a pilha
   $('#cartDet .det').classList.add('sai');
   setTimeout(() => {
-    if (aberto) ordem = [...ordem.filter(x => x !== aberto), aberto];
-    aberto = null; desenhaCartoes(ultR, ultCor); detalhe(); saindo = false;
-    const cs = document.querySelectorAll('#cartoes .cx'); cs.forEach((c, i) => { c.style.setProperty('--i', i); c.classList.add(i < cs.length - 1 ? 'volta' : 'brilha'); });
-    setTimeout(() => cs.forEach(c => c.classList.remove('volta', 'brilha')), 1000);
-  }, 560);
+    const cx = $('#cartoes .cx'); cx.style.setProperty('--dy', (ordem.length - 1) * PASSO + 'px'); cx.classList.add('volta1');
+    setTimeout(() => {
+      if (aberto) ordem = [...ordem.filter(x => x !== aberto), aberto];
+      aberto = null; desenhaCartoes(ultR, ultCor); detalhe(); saindo = false;
+      const cs = document.querySelectorAll('#cartoes .cx'); cs.forEach((c, i) => { c.style.setProperty('--i', i); c.classList.add(i < cs.length - 1 ? 'volta' : 'brilha'); });
+      setTimeout(() => cs.forEach(c => c.classList.remove('volta', 'brilha')), 1000);
+    }, 600);
+  }, 430);
 }
 $('#cartDet').addEventListener('click', e => { if (e.target.closest('[data-volta]')) fechaCartao(); });
 (function () {
