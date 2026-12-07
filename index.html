@@ -9,7 +9,8 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
-:root{--bg:#0b1a14;--card:#12271e;--ink:#e6f2ec;--muted:#8fb0a2;--line:#1d3a2d;--accent:#35d49a;--accent-ink:#06251a;--ok:#35d49a;--warn:#f2b84b;--bad:#ff8a7a;--tint:#1d3a2d;--disp:system-ui,"Segoe UI",Roboto,sans-serif;color-scheme:dark}
+@font-face{font-family:"Jakarta";src:url(jakarta.woff2) format("woff2");font-weight:200 800;font-display:swap}
+:root{--bg:#0b1a14;--card:#12271e;--ink:#e6f2ec;--muted:#8fb0a2;--line:#1d3a2d;--accent:#35d49a;--accent-ink:#06251a;--ok:#35d49a;--warn:#f2b84b;--bad:#ff8a7a;--tint:#1d3a2d;--disp:"Jakarta",system-ui,"Segoe UI",Roboto,sans-serif;color-scheme:dark}
 *{box-sizing:border-box}html,body{margin:0}
 html,body{overscroll-behavior:none;background:var(--bg)}
 body{background:var(--bg);color:var(--ink);font:400 16px/1.45 var(--disp)}
@@ -365,7 +366,7 @@ function detalhe() {
     <div class="tiles" style="margin-top:12px"><div class="tile"><small>Compras na fatura</small><b>${its.length}</b></div><div class="tile"><small>${lim ? 'Disponível' : 'Maior compra'}</small><b class="num">${brl(lim ? Math.max(0, lim - v) : maior.valor)}</b></div></div>
     ${lim && maior.valor ? `<div class="muted" style="margin-top:10px">Maior compra: ${esc(maior.desc)} · ${brl(maior.valor)}</div>` : ''}
     <div class="dia" style="margin-top:14px">O que está na fatura</div>
-    ${its.map(t => `<div class="cat"><span class="ico" style="background:var(--tint)">${EMO[t.cat] || '📦'}</span><span class="n">${esc(bonito(t.desc))}<small>${esc(catNome(t.cat))}${t.data ? ' · ' + t.data.slice(8) + '/' + t.data.slice(5, 7) : ''}</small></span><strong class="num">${brl(t.valor)}</strong></div>`).join('') || '<p class="muted">Nenhuma compra neste cartão.</p>'}
+    ${its.map(t => `<div class="cat"><span class="n">${esc(bonito(t.desc))}<small>${esc(catNome(t.cat))}${t.data ? ' · ' + t.data.slice(8) + '/' + t.data.slice(5, 7) : ''}</small></span><strong class="num">${brl(t.valor)}</strong></div>`).join('') || '<p class="muted">Nenhuma compra neste cartão.</p>'}
     ${its.length ? `<div class="cat"><span class="n"><strong>Total da fatura</strong></span><strong class="num">${brl(v)}</strong></div>` : ''}</div>`;
 }
 function abreCartao(id) {
@@ -462,7 +463,7 @@ function render() {
       const f = v / tot, a2 = ang + f * Math.PI * 2, [x1, y1] = pt(ang, 20), [x2, y2] = pt(a2, 20), [lx, ly] = pt((ang + a2) / 2, 13);
       const d = f > .999 ? `<circle cx="21" cy="21" r="20" fill="${cores[i]}"/>` : `<path d="M21 21L${x1} ${y1}A20 20 0 ${f > .5 ? 1 : 0} 1 ${x2} ${y2}Z" fill="${cores[i]}" stroke="${cores[i]}" stroke-width=".5" stroke-linejoin="round"/>`;
       ang = a2; return d + (f >= .06 ? `<text x="${lx}" y="${ly}" text-anchor="middle" dy="1.2" font-size="3.4" font-weight="700" fill="#06251a">${Math.round(f * 100)}%</text>` : '');
-    }).join('')}</svg></div><div>${fat.map(([id, v], i) => `<div class="cat"><span class="ico" style="background:${cores[i]}33">${EMO[id] || '📦'}</span><span class="n">${id === '_' ? 'Outras' : esc(catNome(id))}<small>${Math.round(v / tot * 100)}% dos gastos</small></span><strong class="num">${brl(v)}</strong></div>`).join('')}</div>` : '<p class="muted">Sem gastos neste mês.</p>';
+    }).join('')}</svg></div><div>${fat.map(([id, v], i) => `<div class="cat"><span style="width:12px;height:12px;border-radius:50%;background:${cores[i]};flex:none"></span><span class="n">${id === '_' ? 'Outras' : esc(catNome(id))}<small>${Math.round(v / tot * 100)}% dos gastos</small></span><strong class="num">${brl(v)}</strong></div>`).join('')}</div>` : '<p class="muted">Sem gastos neste mês.</p>';
 
   // meta: valor guardado, prazo e quanto guardar por mês
   const m = cfg.meta || {};
