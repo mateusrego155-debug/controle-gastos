@@ -47,7 +47,12 @@ label{display:grid;gap:4px;font-size:14px;color:var(--muted)}
 .li{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:10px 0;border-top:1px solid var(--line)}
 .li:first-child{border-top:0}
 .li .v{text-align:right;font-variant-numeric:tabular-nums}
-.li button{min-height:36px;padding:2px 12px;font-size:14px;justify-self:end}
+.li{cursor:pointer}.li:active{background:rgba(255,255,255,.04)}
+#mov{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;opacity:0;pointer-events:none;transition:opacity .3s ease}
+#mov.on{opacity:1;pointer-events:auto}
+#mov .sheet{width:100%;max-height:88vh;overflow:auto;background:#0e211a;border-radius:24px 24px 0 0;padding:18px 18px 26px;transform:translateY(40px);transition:transform .4s cubic-bezier(.22,1,.36,1);border-top:1px solid var(--line)}
+#mov.on .sheet{transform:none}
+.fr{display:flex;justify-content:space-between;gap:14px;padding:9px 0;border-top:1px solid var(--line);font-size:14px}.fr span{color:var(--muted)}.fr b{font-weight:500;text-align:right}
 .say{display:flex;gap:8px}
 .mic{width:56px;flex:none;display:flex;align-items:center;justify-content:center;padding:0}
 .mic.on{background:var(--bad);color:#06251a;border-color:var(--bad)}
@@ -240,6 +245,7 @@ button:active{transform:scale(.96)}
   <button data-ir="ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Ajustes</button>
 </div></nav>
 
+<div id="mov" aria-modal="true" role="dialog"><div class="sheet" id="movIn"></div></div>
 <script>
 const $ = s => document.querySelector(s);
 const brl = n => n.toLocaleString('pt-BR', {style:'currency', currency:'BRL'});
@@ -564,9 +570,8 @@ function render() {
   $('#lista').innerHTML = r.l.map(t => {
     const cab = (t.data || '') !== diaAnt ? `<div class="dia">${t.data ? t.data.slice(8) + '/' + t.data.slice(5, 7) : 'Da planilha'}</div>` : ''; diaAnt = t.data || '';
     const dt = t.data ? ' · ' + t.data.slice(8) + '/' + t.data.slice(5, 7) + (t.hora ? ' às ' + t.hora : '') : '';
-    return cab + `<div class="li"><span>${esc(t.desc)}</span><span class="v ${t.tipo === 'entrada' ? 'ok' : ''}">${t.tipo === 'entrada' ? '+ ' : ''}${brl(t.valor)}</span>
-      <span class="muted">${t.tipo === 'entrada' ? 'Entrada' : esc(catNome(t.cat)) + ' · ' + esc(nomeDe(FORMAS, t.forma))}${dt}${t.sheet || t.ok ? '' : ' · a enviar'}</span>
-      <button type="button" data-del="${esc(t.key)}">${apagar === t.key ? 'Apagar?' : 'Apagar'}</button></div>`;
+    return cab + `<div class="li" data-mov="${esc(t.key)}" role="button" tabindex="0"><span>${esc(t.desc)}</span><span class="v ${t.tipo === 'entrada' ? 'ok' : ''}">${t.tipo === 'entrada' ? '+ ' : ''}${brl(t.valor)}</span>
+      <span class="muted">${t.tipo === 'entrada' ? 'Entrada' : esc(catNome(t.cat)) + ' · ' + esc(nomeDe(FORMAS, t.forma))}${dt}${t.sheet || t.ok ? '' : ' · a enviar'}</span></div>`;
   }).join('') || '<p class="muted">Nenhum lançamento neste mês.</p>';
 
   const pend = txs.filter(t => !t.ok).length;
@@ -592,10 +597,11 @@ function abrir(texto) {
   $('#dCat').value = d.cat; $('#dForma').value = d.forma; $('#dData').value = d.data; $('#dHora').value = d.hora;
   $('#draft').hidden = false; projecao(); $('#dValor').focus();
 }
-function fechar() { $('#draft').hidden = true; $('#texto').value = ''; base = ''; }
-function salvar() {
+function fechar() { $('#draft').hidden = true; $('#texto').value = ''; base = ''; editando = null; }
+async function salvar() {
   const d = readDraft();
   if (!(d.valor > 0)) { aviso('Informe um valor maior que zero.'); return; }
+  if (editando) { if (!(await apaga(editando))) return; editando = null; }
   const alerta = projecao();
   d.criado = Date.now(); d.id = 't' + d.criado.toString(36) + Math.random().toString(36).slice(2, 6); d.ok = false;
   txs.push(d); guarda(); mes = d.data.slice(0, 7); render(); fechar(); ir('inicio');
@@ -675,16 +681,53 @@ function ir(a) {
 document.querySelectorAll('[data-ir]').forEach(b => b.onclick = () => ir(b.dataset.ir));
 const vaiMes = k => { const [y, m] = mes.split('-'), d = new Date(+y, +m - 1 + k, 1); mes = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; render(); montaCfg(); sincroniza(); };
 $('#prev').onclick = () => vaiMes(-1); $('#next').onclick = () => vaiMes(1);
-$('#lista').addEventListener('click', async e => {
-  const id = e.target.dataset?.del; if (!id) return;
-  if (apagar !== id) { apagar = id; render(); return; }
-  apagar = null;
-  const t = resumo(mes).l.find(x => x.key === id);
-  if (t?.sheet) {
-    if (!cfg.sheetUrl || !navigator.onLine) { aviso('Sem internet: para apagar da planilha preciso estar online.'); render(); return; }
-    try { await chama({apagar:[t.sheet]}); await puxa(mes); } catch (err) { aviso('Não consegui apagar: ' + err.message); }
-  } else txs = txs.filter(x => x.id !== id);
-  guarda(); render();
+/* ---------- ficha da movimentação (toque na lista): detalhes, editar, apagar ---------- */
+let editando = null, fichaId = null, confApaga = false;
+async function apaga(t) {
+  if (t.sheet) {
+    if (!cfg.sheetUrl || !navigator.onLine) { aviso('Sem internet: para mexer na planilha preciso estar online.'); return false; }
+    try { await chama({apagar:[t.sheet]}); await puxa(t.sheet.mes); } catch (err) { aviso('Não consegui apagar: ' + err.message); return false; }
+  } else txs = txs.filter(x => x.id !== t.id);
+  guarda(); return true;
+}
+function ficha() {
+  const r = resumo(mes), t = r.l.find(x => x.key === fichaId); if (!t) { fechaFicha(); return; }
+  const ent = t.tipo === 'entrada', tot = r.deb + r.car, cartao = CARTAO.has(t.forma), c = (cfg.cartoes || {})[t.forma] || {};
+  const dia = t.data ? new Date(+t.data.slice(0, 4), +t.data.slice(5, 7) - 1, +t.data.slice(8)).toLocaleDateString('pt-BR', {weekday:'long', day:'numeric', month:'long', year:'numeric'}) : '';
+  const linhas = [];
+  const add = (k, v) => v && linhas.push(`<div class="fr"><span>${k}</span><b>${v}</b></div>`);
+  add('Dia', dia ? esc(dia) : 'Não registrado (veio da planilha)');
+  add('Horário', t.hora ? esc(t.hora) : '');
+  if (!ent) {
+    add('Categoria', esc(catNome(t.cat)));
+    add('Pagamento', esc(nomeDe(FORMAS, t.forma)) + (cartao && c.final ? ' · final ' + esc(c.final) : ''));
+    const g = r.porCat[t.cat] || 0, teto = cfg.tetos[t.cat];
+    add('Categoria no mês', brl(g) + (teto ? ` de ${brl(teto)} (${Math.round(g / teto * 100)}%)` : ''));
+    add('Parte dos gastos do mês', tot ? (t.valor / tot * 100).toFixed(1).replace('.', ',') + '%' : '');
+    add('Compras na categoria', String(r.l.filter(x => x.tipo !== 'entrada' && x.cat === t.cat).length));
+    if (cartao) add('Fatura do cartão', brl(r.porForma[t.forma] || 0));
+  } else add('Tipo', 'Entrada');
+  add('Situação', t.sheet || t.ok ? 'Na planilha' : 'A enviar para a planilha');
+  $('#movIn').innerHTML = `<div class="muted">${ent ? 'Entrada' : 'Gasto'}</div><h3 style="margin:2px 0">${esc(t.desc)}</h3><div class="num" style="font-size:30px;font-weight:600;margin:4px 0 10px ${''}">${ent ? '+ ' : ''}${brl(t.valor)}</div>${linhas.join('')}
+    <div style="display:flex;gap:8px;margin-top:16px"><button type="button" class="main" data-ed style="flex:1">Editar</button><button type="button" data-ap>${confApaga ? 'Apagar mesmo?' : 'Apagar'}</button><button type="button" data-fx>Fechar</button></div>`;
+}
+function abreFicha(id) { fichaId = id; confApaga = false; ficha(); $('#mov').classList.add('on'); }
+function fechaFicha() { $('#mov').classList.remove('on'); fichaId = null; confApaga = false; }
+const clicaItem = e => { const li = e.target.closest('[data-mov]'); if (li) abreFicha(li.dataset.mov); };
+$('#lista').addEventListener('click', clicaItem);
+$('#lista').addEventListener('keydown', e => { if (e.key === 'Enter') clicaItem(e); });
+$('#mov').addEventListener('click', async e => {
+  if (e.target.id === 'mov' || e.target.closest('[data-fx]')) { fechaFicha(); return; }
+  const t = resumo(mes).l.find(x => x.key === fichaId); if (!t) return;
+  if (e.target.closest('[data-ap]')) {
+    if (!confApaga) { confApaga = true; ficha(); return; }
+    if (await apaga(t)) { fechaFicha(); render(); aviso('Movimentação apagada.'); } else { confApaga = false; ficha(); }
+  } else if (e.target.closest('[data-ed]')) {
+    editando = t; fechaFicha(); ir('lancar');
+    $('#dTipo').value = t.tipo; $('#dValor').value = t.valor; $('#dDesc').value = t.desc; $('#dCat').value = t.cat || 'outros'; $('#dForma').value = t.forma;
+    $('#dData').value = t.data || hoje(); $('#dHora').value = t.hora || agoraHM(); $('#draft').hidden = false; projecao(); $('#dValor').focus();
+    aviso('Editando: mexa no que quiser e toque em Confirmar.');
+  }
 });
 addEventListener('online', sincroniza);
 
