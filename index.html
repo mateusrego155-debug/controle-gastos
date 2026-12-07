@@ -217,6 +217,7 @@ button:active{transform:scale(.96)}
         <label id="dFormaL">Pagamento<select id="dForma"></select></label>
         <label>Data<input id="dData" type="date"></label>
         <label>Hora<input id="dHora" type="time"></label>
+        <label id="dParcL">Parcelas<input id="dParc" type="number" min="1" max="48" step="1" inputmode="numeric" placeholder="1 = única"></label>
       </div>
       <div class="proj" id="proj" hidden></div>
       <div style="display:flex;gap:8px;margin-top:12px">
@@ -318,8 +319,17 @@ function quando(t) {
   return {t: t.replace(/\s+/g, ' ').trim(), data, hora};
 }
 function soma(dias) { const d = new Date(); d.setDate(d.getDate() + dias); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function parcelas(t) { // "em 3x", "3 vezes", "parcelado em 3", "3x de 50" (valor por parcela)
+  let n = 1, por = false, m;
+  if ((m = t.match(/(?<![\d,.])(\d{1,2})\s*x(?![\p{L}\d])(?:\s*de\s*(?:r\$\s*)?(\d+(?:[.,]\d{1,2})?))?/iu))) { n = +m[1]; por = !!m[2]; t = t.replace(m[0], por ? ' ' + m[2] + ' ' : ' '); }
+  else if ((m = t.match(/(?:parcelad[oa]\s+)?(?:em\s+)?(\d{1,2})\s*(?:vezes|parcelas)/iu))) { n = +m[1]; t = t.replace(m[0], ' '); }
+  else if ((m = t.match(/parcelad[oa]\s+em\s+(\d{1,2})(?![\d,.])/iu))) { n = +m[1]; t = t.replace(m[0], ' '); }
+  if (n < 1 || n > 48) n = 1;
+  return {t: t.replace(/\s+/g, ' ').trim(), n, por};
+}
 function parse(t) {
   const q = quando(t); t = q.t;
+  const pc = parcelas(t); t = pc.t;
   const n = norm(t);
   const entrada = /\b(recebi|ganhei|entrada|salario|extra|depositaram|caiu)\b/.test(n);
   const m = n.match(NUM);
@@ -331,9 +341,9 @@ function parse(t) {
     .replace(/\b(no|na|em|com|pelo|pela|de|do|da)\s+(nubank|inter|bradesco|picpay|dinheiro|pix|d[eé]bito|esp[eé]cie)\b/gi, '')
     .replace(/\b(nubank|inter|bradesco|picpay|dinheiro|pix)\b/gi, '');
   if (!m) desc = desc.replace(new RegExp('(?<![\\p{L}])(?:' + Object.keys(U).join('|') + '|três|mil)(?![\\p{L}])', 'giu'), '').replace(/\se(?=\s|$)/g, '');
-  desc = desc.replace(/\s(por)\s*$/i, '').replace(/\s+/g, ' ').trim();
+  desc = desc.replace(/\s(por|em|de)\s*$/i, '').replace(/\s+/g, ' ').trim();
   desc = desc ? desc[0].toUpperCase() + desc.slice(1) : (entrada ? 'Entrada' : 'Gasto');
-  return {tipo: entrada ? 'entrada' : 'saida', valor, cat, forma, desc, data: q.data, hora: q.hora};
+  return {tipo: entrada ? 'entrada' : 'saida', valor, cat, forma, desc, data: q.data, hora: q.hora, parc: pc.n, valor: pc.por && valor ? Math.round(valor * pc.n * 100) / 100 : valor};
 }
 
 /* ---------- contas do mês ---------- */
@@ -344,7 +354,7 @@ function itensMes(m) {
   const dePlan = p ? p.itens.map(i => {
     const h = hist.find(x => !usados.has(x) && x.forma === i.bloco && x.data.startsWith(m) && Math.abs(x.valor - i.valor) < .005 && norm(x.desc) === norm(i.desc));
     if (h) usados.add(h);
-    return {key:'s' + i.bloco + i.linha, tipo:'saida', desc:i.desc, valor:i.valor, cat:catDe(norm(i.desc)), forma:i.bloco, data:h ? h.data : '', hora:h ? h.hora : '', sheet:{mes:m, bloco:i.bloco, linha:i.linha, desc:i.desc, valor:i.valor}};
+    return {key:'s' + i.bloco + i.linha, tipo:'saida', desc:i.desc, valor:i.valor, cat:catDe(norm(i.desc)), forma:i.bloco, data:h ? h.data : '', hora:h ? h.hora : '', parc:h ? h.parc : 0, sheet:{mes:m, bloco:i.bloco, linha:i.linha, desc:i.desc, valor:i.valor}};
   }).reverse() : [];
   return [...pend.map(t => ({...t, key:t.id})), ...dePlan].sort((a, b) => (b.data || '').localeCompare(a.data || '') || (b.hora || '').localeCompare(a.hora || '') || (b.criado || 0) - (a.criado || 0));
 }
@@ -571,7 +581,7 @@ function render() {
     const cab = (t.data || '') !== diaAnt ? `<div class="dia">${t.data ? t.data.slice(8) + '/' + t.data.slice(5, 7) : 'Da planilha'}</div>` : ''; diaAnt = t.data || '';
     const dt = t.data ? ' · ' + t.data.slice(8) + '/' + t.data.slice(5, 7) + (t.hora ? ' às ' + t.hora : '') : '';
     return cab + `<div class="li" data-mov="${esc(t.key)}" role="button" tabindex="0"><span>${esc(t.desc)}</span><span class="v ${t.tipo === 'entrada' ? 'ok' : ''}">${t.tipo === 'entrada' ? '+ ' : ''}${brl(t.valor)}</span>
-      <span class="muted">${t.tipo === 'entrada' ? 'Entrada' : esc(catNome(t.cat)) + ' · ' + esc(nomeDe(FORMAS, t.forma))}${dt}${t.sheet || t.ok ? '' : ' · a enviar'}</span></div>`;
+      <span class="muted">${t.tipo === 'entrada' ? 'Entrada' : esc(catNome(t.cat)) + ' · ' + esc(nomeDe(FORMAS, t.forma))}${dt}${t.parc > 1 ? ' · ' + t.parc + 'x' : ''}${t.sheet || t.ok ? '' : ' · a enviar'}</span></div>`;
   }).join('') || '<p class="muted">Nenhum lançamento neste mês.</p>';
 
   const pend = txs.filter(t => !t.ok).length;
@@ -580,10 +590,10 @@ function render() {
 }
 
 /* ---------- lançamento: rascunho, projeção do teto, salvar ---------- */
-const readDraft = () => ({tipo:$('#dTipo').value, valor:Math.round((parseFloat($('#dValor').value) || 0) * 100) / 100, desc:$('#dDesc').value.trim() || 'Sem descrição', cat:$('#dCat').value, forma:$('#dForma').value, data:$('#dData').value || hoje(), hora:$('#dHora').value || agoraHM()});
+const readDraft = () => ({tipo:$('#dTipo').value, valor:Math.round((parseFloat($('#dValor').value) || 0) * 100) / 100, desc:$('#dDesc').value.trim() || 'Sem descrição', cat:$('#dCat').value, forma:$('#dForma').value, data:$('#dData').value || hoje(), hora:$('#dHora').value || agoraHM(), parc:Math.min(48, Math.max(1, parseInt($('#dParc').value) || 1))});
 function projecao() {
   const d = readDraft(), box = $('#proj');
-  $('#dFormaL').hidden = d.tipo === 'entrada';
+  $('#dFormaL').hidden = $('#dParcL').hidden = d.tipo === 'entrada';
   const t = cfg.tetos[d.cat];
   if (d.tipo === 'entrada' || !t || !d.valor) { box.hidden = true; return ''; }
   const g = (resumo(d.data.slice(0, 7)).porCat[d.cat] || 0) + d.valor, e = estado(g, t);
@@ -594,7 +604,7 @@ function projecao() {
 function abrir(texto) {
   const d = parse(texto);
   $('#dTipo').value = d.tipo; $('#dValor').value = d.valor || ''; $('#dDesc').value = d.desc;
-  $('#dCat').value = d.cat; $('#dForma').value = d.forma; $('#dData').value = d.data; $('#dHora').value = d.hora;
+  $('#dCat').value = d.cat; $('#dForma').value = d.forma; $('#dData').value = d.data; $('#dHora').value = d.hora; $('#dParc').value = d.parc > 1 ? d.parc : '';
   $('#draft').hidden = false; projecao(); $('#dValor').focus();
 }
 function fechar() { $('#draft').hidden = true; $('#texto').value = ''; base = ''; editando = null; }
@@ -701,6 +711,7 @@ function ficha() {
   if (!ent) {
     add('Categoria', esc(catNome(t.cat)));
     add('Pagamento', esc(nomeDe(FORMAS, t.forma)) + (cartao && c.final ? ' · final ' + esc(c.final) : ''));
+    add('Parcelas', t.parc > 1 ? `${t.parc}x de ${brl(t.valor / t.parc)}` : 'Parcela única');
     const g = r.porCat[t.cat] || 0, teto = cfg.tetos[t.cat];
     add('Categoria no mês', brl(g) + (teto ? ` de ${brl(teto)} (${Math.round(g / teto * 100)}%)` : ''));
     add('Parte dos gastos do mês', tot ? (t.valor / tot * 100).toFixed(1).replace('.', ',') + '%' : '');
@@ -725,7 +736,7 @@ $('#mov').addEventListener('click', async e => {
   } else if (e.target.closest('[data-ed]')) {
     editando = t; fechaFicha(); ir('lancar');
     $('#dTipo').value = t.tipo; $('#dValor').value = t.valor; $('#dDesc').value = t.desc; $('#dCat').value = t.cat || 'outros'; $('#dForma').value = t.forma;
-    $('#dData').value = t.data || hoje(); $('#dHora').value = t.hora || agoraHM(); $('#draft').hidden = false; projecao(); $('#dValor').focus();
+    $('#dData').value = t.data || hoje(); $('#dHora').value = t.hora || agoraHM(); $('#dParc').value = t.parc > 1 ? t.parc : ''; $('#draft').hidden = false; projecao(); $('#dValor').focus();
     aviso('Editando: mexa no que quiser e toque em Confirmar.');
   }
 });
