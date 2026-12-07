@@ -89,11 +89,10 @@ button:active{transform:scale(.96)}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .tile{background:#0e211a;border-radius:16px;padding:12px}
 .tile small{display:block;color:var(--muted);font-size:12px}.tile b{font-size:18px}
-.carteira{perspective:900px;position:relative;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.carteira{position:relative;touch-action:pan-y;user-select:none;-webkit-user-select:none}
 .cx{position:absolute;left:0;right:0;height:150px;border-radius:22px;padding:8px 16px;color:#fff;display:flex;justify-content:space-between;align-items:flex-start;font-size:16px;box-shadow:0 -6px 16px rgba(0,0,0,.35);transition:top .4s cubic-bezier(.3,1.4,.5,1),transform .4s cubic-bezier(.3,1.4,.5,1);cursor:grab}
 .cx{will-change:transform}
-.cx.vem{animation:vem .9s cubic-bezier(.22,1,.36,1)}
-@keyframes vem{0%{transform:translateY(var(--dy)) rotateX(0) scale(.98)}45%{transform:translateY(calc(var(--dy) * .3 - 4px)) rotateX(7deg) scale(1.015)}100%{transform:none}}
+.cx.some{opacity:0;transform:translateY(36px) scale(.97)!important;transition:transform .5s ease,opacity .35s ease!important}
 .cx.vem::before,.cx.brilha::before{animation:brilho .9s ease .1s}
 @keyframes brilho{from{transform:translateX(-130%)}to{transform:translateX(130%)}}
 .cx.volta1{animation:volta1 .6s cubic-bezier(.45,0,.2,1) forwards}
@@ -374,27 +373,38 @@ function detalhe() {
     ${its.map(t => `<div class="cat"><span class="n">${esc(bonito(t.desc))}<small>${esc(catNome(t.cat))}${t.data ? ' · ' + t.data.slice(8) + '/' + t.data.slice(5, 7) : ''}</small></span><strong class="num">${brl(t.valor)}</strong></div>`).join('') || '<p class="muted">Nenhuma compra neste cartão.</p>'}
     ${its.length ? `<div class="cat"><span class="n"><strong>Total da fatura</strong></span><strong class="num">${brl(v)}</strong></div>` : ''}</div>`;
 }
+const SUAVE = 'cubic-bezier(.22,1,.36,1)';
 function abreCartao(id) {
-  const dy = ordem.indexOf(id) * PASSO;
-  aberto = id; desenhaCartoes(ultR, ultCor); detalhe();
-  const c = $('#cartoes .cx'), dt = $('#cartDet .det'); c.style.setProperty('--dy', dy + 'px'); c.classList.add('vem'); dt.classList.add('vem'); setTimeout(() => { c.classList.remove('vem'); dt.classList.remove('vem'); }, 1500);
+  if (saindo) return; saindo = true;
+  const box = $('#cartoes'), cs = [...box.querySelectorAll('.cx')], sel = box.querySelector(`.cx[data-c="${id}"]`), slot = ordem.indexOf(id);
+  box.style.transition = `height .8s ${SUAVE}`; box.style.height = '150px';
+  cs.forEach(c => { if (c !== sel) c.classList.add('some'); });
+  sel.style.zIndex = 20; sel.classList.add('brilha');
+  sel.style.transition = `transform .85s ${SUAVE}`; sel.style.transform = `translateY(${-slot * PASSO}px)`;
+  setTimeout(() => {
+    box.style.transition = ''; aberto = id; desenhaCartoes(ultR, ultCor); detalhe();
+    const dt = $('#cartDet .det'); dt.classList.add('vem'); setTimeout(() => { dt.classList.remove('vem'); saindo = false; }, 800);
+  }, 880);
 }
 const EMO = {gasolina:'⛽', assinaturas:'🔁', igreja:'🙏', saude:'💊', transporte:'🚌', compras:'🛍️', lazer:'🎟️', comida:'🍕', familia:'👨‍👩‍👧', outros:'📦', _:'📦'};
 const bonito = t => t.toLowerCase().replace(/(^|\s)(\S)/g, (m, a, b) => a + b.toUpperCase()).replace(/ (De|Da|Do|Das|Dos|E)(?= )/g, x => x.toLowerCase());
 let saindo = false;
 function fechaCartao() {
   if (saindo) return; saindo = true;
-  // 1º fecha as informações; 2º devolve o cartão para a pilha
   $('#cartDet .det').classList.add('sai');
   setTimeout(() => {
-    const cx = $('#cartoes .cx'); cx.style.setProperty('--dy', (ordem.length - 1) * PASSO + 'px'); cx.classList.add('volta1');
-    setTimeout(() => {
-      if (aberto) ordem = [...ordem.filter(x => x !== aberto), aberto];
-      aberto = null; desenhaCartoes(ultR, ultCor); detalhe(); saindo = false;
-      const cs = document.querySelectorAll('#cartoes .cx'); cs.forEach((c, i) => { c.style.setProperty('--i', i); c.classList.add(i < cs.length - 1 ? 'volta' : 'brilha'); });
-      setTimeout(() => cs.forEach(c => c.classList.remove('volta', 'brilha')), 1000);
-    }, 600);
-  }, 430);
+    const id = aberto, n = ordem.length;
+    ordem = [...ordem.filter(x => x !== id), id]; aberto = null;
+    const box = $('#cartoes'); box.style.transition = ''; desenhaCartoes(ultR, ultCor); detalhe();
+    const cs = [...box.querySelectorAll('.cx')], sel = cs[cs.length - 1], full = box.style.height;
+    box.style.height = '150px'; sel.style.transform = `translateY(${-(n - 1) * PASSO}px)`; sel.style.transition = 'none';
+    cs.forEach((c, i) => { if (c !== sel) { c.classList.add('some'); c.style.transition = 'none'; } });
+    void box.offsetHeight;
+    box.style.transition = `height .8s ${SUAVE}`; box.style.height = full;
+    sel.style.transition = `transform .85s ${SUAVE}`; sel.style.transform = ''; sel.classList.add('brilha');
+    cs.forEach((c, i) => { if (c !== sel) { c.style.transition = `opacity .5s ease ${0.35 + i * 0.08}s, transform .6s ${SUAVE} ${0.35 + i * 0.08}s`; c.classList.remove('some'); } });
+    setTimeout(() => { box.style.transition = ''; cs.forEach(c => { c.style.transition = ''; c.style.transform = ''; c.classList.remove('brilha'); }); saindo = false; }, 1300);
+  }, 450);
 }
 $('#cartDet').addEventListener('click', e => { if (e.target.closest('[data-volta]')) fechaCartao(); });
 (function () {
