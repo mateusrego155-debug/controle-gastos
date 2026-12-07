@@ -365,13 +365,15 @@ function detalhe() {
     <div class="tiles" style="margin-top:12px"><div class="tile"><small>Compras na fatura</small><b>${its.length}</b></div><div class="tile"><small>${lim ? 'Disponível' : 'Maior compra'}</small><b class="num">${brl(lim ? Math.max(0, lim - v) : maior.valor)}</b></div></div>
     ${lim && maior.valor ? `<div class="muted" style="margin-top:10px">Maior compra: ${esc(maior.desc)} · ${brl(maior.valor)}</div>` : ''}
     <div class="dia" style="margin-top:14px">O que está na fatura</div>
-    ${its.map(t => `<div class="li"><span>${esc(t.desc)}<small class="muted" style="display:block;font-size:12px">${esc(catNome(t.cat))}${t.data ? ' · ' + t.data.slice(8) + '/' + t.data.slice(5, 7) : ''}</small></span><span class="v">${brl(t.valor)}</span></div>`).join('') || '<p class="muted">Nenhuma compra neste cartão.</p>'}
-    ${its.length ? `<div class="li"><span><strong>Total</strong></span><span class="v"><strong>${brl(v)}</strong></span></div>` : ''}</div>`;
+    ${its.map(t => `<div class="cat"><span class="ico" style="background:var(--tint)">${EMO[t.cat] || '📦'}</span><span class="n">${esc(bonito(t.desc))}<small>${esc(catNome(t.cat))}${t.data ? ' · ' + t.data.slice(8) + '/' + t.data.slice(5, 7) : ''}</small></span><strong class="num">${brl(t.valor)}</strong></div>`).join('') || '<p class="muted">Nenhuma compra neste cartão.</p>'}
+    ${its.length ? `<div class="cat"><span class="n"><strong>Total da fatura</strong></span><strong class="num">${brl(v)}</strong></div>` : ''}</div>`;
 }
 function abreCartao(id) {
   aberto = id; desenhaCartoes(ultR, ultCor); detalhe();
   const c = $('#cartoes .cx'), dt = $('#cartDet .det'); c.classList.add('vem'); dt.classList.add('vem'); setTimeout(() => { c.classList.remove('vem'); dt.classList.remove('vem'); }, 700);
 }
+const EMO = {gasolina:'⛽', assinaturas:'🔁', igreja:'🙏', saude:'💊', transporte:'🚌', compras:'🛍️', lazer:'🎟️', comida:'🍕', familia:'👨‍👩‍👧', outros:'📦', _:'📦'};
+const bonito = t => t.toLowerCase().replace(/(^|\s)(\S)/g, (m, a, b) => a + b.toUpperCase()).replace(/ (De|Da|Do|Das|Dos|E)(?= )/g, x => x.toLowerCase());
 let saindo = false;
 function fechaCartao() {
   if (saindo) return; saindo = true;
@@ -454,7 +456,6 @@ function render() {
   let fat = Object.entries(r.porCat).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
   if (fat.length > 5) fat = [...fat.slice(0, 5), ['_', fat.slice(5).reduce((t, [, v]) => t + v, 0)]];
   const tot = fat.reduce((t, [, v]) => t + v, 0); let off = 25;
-  const EMO = {gasolina:'⛽', assinaturas:'🔁', igreja:'🙏', saude:'💊', transporte:'🚌', compras:'🛍️', lazer:'🎟️', comida:'🍕', familia:'👨‍👩‍👧', outros:'📦', _:'📦'};
   const pt = (a, rr) => [21 + rr * Math.cos(a), 21 + rr * Math.sin(a)];
   let ang = -Math.PI / 2;
   $('#pizza').innerHTML = tot ? `<div class="pie2"><svg viewBox="0 0 42 42" role="img" aria-label="Gastos por categoria">${fat.map(([, v], i) => {
