@@ -49,7 +49,7 @@ label{display:grid;gap:4px;font-size:14px;color:var(--muted)}
 .li .v{text-align:right;font-variant-numeric:tabular-nums}
 .li button{min-height:36px;padding:2px 12px;font-size:14px;justify-self:end}
 .say{display:flex;gap:8px}
-.mic{width:56px;flex:none;font-size:22px}
+.mic{width:56px;flex:none;display:flex;align-items:center;justify-content:center;padding:0}
 .mic.on{background:var(--bad);color:#06251a;border-color:var(--bad)}
 .dg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
 .dg .full{grid-column:1/-1}
@@ -198,7 +198,7 @@ button:active{transform:scale(.96)}
     <h2 id="hLanc">Novo lançamento</h2>
     <form id="fala" class="say">
       <input id="texto" type="text" placeholder="pizza 65 no Inter" aria-label="Descreva o gasto" autocomplete="off">
-      <button type="button" id="mic" class="mic" aria-label="Falar o gasto" hidden>🎤</button>
+      <button type="button" id="mic" class="mic" aria-label="Falar o gasto" hidden><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg></button>
       <button type="submit" class="main">Lançar</button>
     </form>
     <p class="muted" style="margin:8px 0 0">Fale ou digite valor, o que foi e a forma de pagamento. Você confere antes de salvar.</p>
