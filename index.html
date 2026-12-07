@@ -744,11 +744,21 @@ const vaiMes = k => { const [y, m] = mes.split('-'), d = new Date(+y, +m - 1 + k
 $('#prev').onclick = () => vaiMes(-1); $('#next').onclick = () => vaiMes(1);
 /* ---------- ficha da movimentação (toque na lista): detalhes, editar, apagar ---------- */
 let editando = null, fichaId = null, confApaga = false;
+// Apaga na planilha e confere na releitura que a linha realmente saiu; devolve true/false (erros viram aviso).
+async function apagaNaPlanilha(t) {
+  if (!cfg.sheetUrl || !navigator.onLine) { aviso('Sem internet: para mexer na planilha preciso estar online.'); return false; }
+  const m = t.sheet ? t.sheet.mes : t.data.slice(0, 7), mesmo = i => t.sheet ? i.bloco === t.sheet.bloco && i.desc === t.sheet.desc && Math.abs(i.valor - t.valor) < .005 : false;
+  const conta = () => (plan[m]?.itens || []).filter(mesmo).length, antes = conta();
+  try {
+    await chama({apagar: [t.sheet || {mes: m, id: t.id}]});
+    try { await puxa(m); } catch (e) { return true; } // apagou; só não deu para reler agora
+  } catch (err) { aviso('Não consegui apagar: ' + err.message); return false; }
+  if (t.sheet && conta() >= antes) { aviso('A planilha não apagou essa linha. Atualize o script em Extensões > Apps Script e tente de novo.'); return false; }
+  return true;
+}
 async function apaga(t) {
-  if (t.sheet) {
-    if (!cfg.sheetUrl || !navigator.onLine) { aviso('Sem internet: para mexer na planilha preciso estar online.'); return false; }
-    try { await chama({apagar:[t.sheet]}); await puxa(t.sheet.mes); } catch (err) { aviso('Não consegui apagar: ' + err.message); return false; }
-  } else txs = txs.filter(x => x.id !== t.id);
+  if (t.sheet || t.ok) { if (!(await apagaNaPlanilha(t))) return false; txs = txs.filter(x => x.id !== t.id); hist = hist.filter(x => x.id !== t.id); }
+  else txs = txs.filter(x => x.id !== t.id);
   guarda(); return true;
 }
 function ficha() {
@@ -783,10 +793,10 @@ $('#mov').addEventListener('click', async e => {
   const t = resumo(mes).l.find(x => x.key === fichaId); if (!t) return;
   if (e.target.closest('[data-ap]')) {
     if (!confApaga) { confApaga = true; ficha(); return; }
-    if (t.sheet) { // some na hora; a planilha confirma em segundo plano
+    if (t.sheet) { // some na hora; a planilha confirma em segundo plano e, se falhar, a linha volta
       if (!cfg.sheetUrl || !navigator.onLine) { aviso('Sem internet: para mexer na planilha preciso estar online.'); confApaga = false; ficha(); return; }
       ocultas.set(t.key, {mes: t.sheet.mes, valor: t.valor}); fechaFicha(); render(); aviso('Movimentação apagada.');
-      try { await chama({apagar:[t.sheet]}); await puxa(t.sheet.mes); } catch (err) { aviso('Não consegui apagar: ' + err.message); }
+      await apagaNaPlanilha(t);
       ocultas.delete(t.key); render();
     } else if (await apaga(t)) { fechaFicha(); render(); aviso('Movimentação apagada.'); } else { confApaga = false; ficha(); }
   } else if (e.target.closest('[data-ed]')) {
