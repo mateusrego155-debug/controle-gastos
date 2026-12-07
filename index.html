@@ -47,6 +47,7 @@ label{display:grid;gap:4px;font-size:14px;color:var(--muted)}
 .li{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:10px 0;border-top:1px solid var(--line)}
 .li:first-child{border-top:0}
 .li .v{text-align:right;font-variant-numeric:tabular-nums}
+.li .ds{display:flex;align-items:center;gap:8px}.sd{width:20px;height:20px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;flex:none}.sd.e{background:rgba(52,211,153,.18);color:var(--ok)}.sd.s{background:rgba(248,113,113,.18);color:var(--bad)}.li .v.sai{color:var(--bad)}
 .li{cursor:pointer}.li:active{background:rgba(255,255,255,.04)}
 #mov{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;opacity:0;pointer-events:none;transition:opacity .3s ease}
 #mov.on{opacity:1;pointer-events:auto}
@@ -242,7 +243,7 @@ button:active{transform:scale(.96)}
   <button data-ir="inicio" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/></svg>Início</button>
   <button data-ir="extrato"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Extrato</button>
   <button data-ir="cartoes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M6 15h4"/></svg>Cartões</button>
-  <button data-ir="lancar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Lançar</button>
+  <button data-ir="lancar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Novo</button>
   <button data-ir="ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Ajustes</button>
 </div></nav>
 
@@ -387,13 +388,23 @@ function anima() {
   document.body.classList.add('anima'); clearTimeout(tAnima);
   tAnima = setTimeout(() => document.body.classList.remove('anima'), 1100);
 }
-const ultimo = new WeakMap();
-function contar(el, alvo) {
-  const de = ultimo.get(el) ?? 0; ultimo.set(el, alvo);
-  if (semMovimento || !document.body.classList.contains('anima')) { el.textContent = brl(alvo); return; }
-  const t0 = performance.now(), dur = 700;
-  const passo = t => { const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3); el.textContent = brl(de * (1 - e) + alvo * e); if (k < 1) requestAnimationFrame(passo); else el.textContent = brl(alvo); };
-  requestAnimationFrame(passo);
+function contar(el, alvo) { el.textContent = brl(alvo); }
+// Ao abrir o app, trocar de aba ou abrir a ficha: todo valor em reais sobe de zero até o valor certo.
+const DIN = /^([+−-]\s*)?R\$\s*(-?[\d.]+,\d{2})$/;
+function contaTudo(raiz) {
+  if (semMovimento) return;
+  (raiz || document).querySelectorAll('.num, .v, .fr b, .tile b').forEach(el => {
+    if (el.children.length || el.closest('[hidden]')) return;
+    const txt = el.textContent.trim(), m = txt.match(DIN); if (!m) return;
+    const alvo = parseFloat(m[2].replace(/\./g, '').replace(',', '.')), pre = m[1] ? m[1].trim() + ' ' : '', t0 = performance.now(), dur = 800, id = el._c = (el._c || 0) + 1;
+    const passo = t => {
+      if (el._c !== id) return;
+      const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+      el.textContent = k < 1 ? pre + brl(alvo * e) : txt;
+      if (k < 1) requestAnimationFrame(passo);
+    };
+    el.textContent = pre + brl(0); requestAnimationFrame(passo);
+  });
 }
 
 /* ---------- carteira de cartões: pilha; toque abre o cartão; arrastar para o lado passa o cartão ---------- */
@@ -443,6 +454,7 @@ function detalhe() {
     <div class="dia" style="margin-top:14px">O que está na fatura</div>
     ${its.map(t => `<div class="cat"><span class="n">${esc(bonito(t.desc))}<small>${esc(catNome(t.cat))}${t.data ? ' · ' + t.data.slice(8) + '/' + t.data.slice(5, 7) : ''}</small></span><strong class="num">${brl(t.valor)}</strong></div>`).join('') || '<p class="muted">Nenhuma compra neste cartão.</p>'}
     ${its.length ? `<div class="cat"><span class="n"><strong>Total da fatura</strong></span><strong class="num">${brl(v)}</strong></div>` : ''}`;
+  contaTudo(d);
 }
 function abreCartao(id) {
   if (saindo) return; saindo = true; aberto = id;
@@ -580,7 +592,7 @@ function render() {
   $('#lista').innerHTML = r.l.map(t => {
     const cab = (t.data || '') !== diaAnt ? `<div class="dia">${t.data ? t.data.slice(8) + '/' + t.data.slice(5, 7) : 'Da planilha'}</div>` : ''; diaAnt = t.data || '';
     const dt = t.data ? ' · ' + t.data.slice(8) + '/' + t.data.slice(5, 7) + (t.hora ? ' às ' + t.hora : '') : '';
-    return cab + `<div class="li" data-mov="${esc(t.key)}" role="button" tabindex="0"><span>${esc(t.desc)}</span><span class="v ${t.tipo === 'entrada' ? 'ok' : ''}">${t.tipo === 'entrada' ? '+ ' : ''}${brl(t.valor)}</span>
+    return cab + `<div class="li" data-mov="${esc(t.key)}" role="button" tabindex="0"><span class="ds"><i class="sd ${t.tipo === 'entrada' ? 'e' : 's'}"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${t.tipo === 'entrada' ? '<path d="M12 5v14M6 13l6 6 6-6"/>' : '<path d="M12 19V5M6 11l6-6 6 6"/>'}</svg></i>${esc(t.desc)}</span><span class="v ${t.tipo === 'entrada' ? 'ok' : 'sai'}">${t.tipo === 'entrada' ? '+ ' : '− '}${brl(t.valor)}</span>
       <span class="muted">${t.tipo === 'entrada' ? 'Entrada' : esc(catNome(t.cat)) + ' · ' + esc(nomeDe(FORMAS, t.forma))}${dt}${t.parc > 1 ? ' · ' + t.parc + 'x' : ''}${t.sheet || t.ok ? '' : ' · a enviar'}</span></div>`;
   }).join('') || '<p class="muted">Nenhum lançamento neste mês.</p>';
 
@@ -607,14 +619,15 @@ function abrir(texto) {
   $('#dCat').value = d.cat; $('#dForma').value = d.forma; $('#dData').value = d.data; $('#dHora').value = d.hora; $('#dParc').value = d.parc > 1 ? d.parc : '';
   $('#draft').hidden = false; projecao(); $('#dValor').focus();
 }
-function fechar() { $('#draft').hidden = true; $('#texto').value = ''; base = ''; editando = null; }
+function fechar() { const eraEdicao = !!editando; $('#draft').hidden = true; $('#texto').value = ''; base = ''; editando = null; return eraEdicao; }
 async function salvar() {
   const d = readDraft();
   if (!(d.valor > 0)) { aviso('Informe um valor maior que zero.'); return; }
+  const edicao = !!editando;
   if (editando) { if (!(await apaga(editando))) return; editando = null; }
   const alerta = projecao();
   d.criado = Date.now(); d.id = 't' + d.criado.toString(36) + Math.random().toString(36).slice(2, 6); d.ok = false;
-  txs.push(d); guarda(); mes = d.data.slice(0, 7); render(); fechar(); ir('inicio');
+  txs.push(d); guarda(); mes = d.data.slice(0, 7); render(); fechar(); ir(edicao ? 'extrato' : 'inicio');
   aviso(alerta ? 'Salvo. Atenção: ' + alerta : 'Lançamento salvo.'); sincroniza();
 }
 let tAviso;
@@ -680,13 +693,13 @@ $('#dCat').innerHTML = CATS.map(c => `<option value="${c[0]}">${c[1]}</option>`)
 $('#dForma').innerHTML = FORMAS.map(f => `<option value="${f[0]}">${f[1]}</option>`).join('');
 $('#fala').addEventListener('submit', e => { e.preventDefault(); if ($('#texto').value.trim()) abrir($('#texto').value); });
 ['dTipo','dValor','dCat','dData'].forEach(id => $('#' + id).addEventListener('input', projecao));
-$('#salvar').onclick = salvar; $('#descartar').onclick = fechar;
+$('#salvar').onclick = salvar; $('#descartar').onclick = () => { if (fechar()) ir('extrato'); };
 $('#cfgSalvar').onclick = salvaCfg; $('#enviar').onclick = () => { $('#cfgMsg').textContent = cfg.sheetUrl ? 'Enviando…' : 'Preencha o endereço do script primeiro.'; sincroniza(); };
 const ABAS = ['inicio','extrato','cartoes','lancar','ajustes'];
 function ir(a) {
   ABAS.forEach(x => document.querySelector(`[data-aba="${x}"]`).hidden = x !== a);
   document.querySelectorAll('[data-ir]').forEach(b => b.dataset.ir === a ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
-  $('#alertas').hidden = a !== 'inicio'; scrollTo(0, 0); if (a === 'cartoes') { aberto = null; painel = false; saindo = false; $('#cartDet').classList.remove('on'); ordem.length === 4 && aplica(false); anima(); } render();
+  $('#alertas').hidden = a !== 'inicio'; scrollTo(0, 0); if (a === 'cartoes') { aberto = null; painel = false; saindo = false; $('#cartDet').classList.remove('on'); ordem.length === 4 && aplica(false); anima(); } render(); contaTudo($('[data-aba]:not([hidden])'));
 }
 document.querySelectorAll('[data-ir]').forEach(b => b.onclick = () => ir(b.dataset.ir));
 const vaiMes = k => { const [y, m] = mes.split('-'), d = new Date(+y, +m - 1 + k, 1); mes = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; render(); montaCfg(); sincroniza(); };
@@ -711,7 +724,7 @@ function ficha() {
   if (!ent) {
     add('Categoria', esc(catNome(t.cat)));
     add('Pagamento', esc(nomeDe(FORMAS, t.forma)) + (cartao && c.final ? ' · final ' + esc(c.final) : ''));
-    add('Parcelas', t.parc > 1 ? `${t.parc}x de ${brl(t.valor / t.parc)}` : 'Parcela única');
+    add('Parcelas', t.parc > 1 ? `${t.parc}x de ${brl(t.valor / t.parc)}` : 'Única');
     const g = r.porCat[t.cat] || 0, teto = cfg.tetos[t.cat];
     add('Categoria no mês', brl(g) + (teto ? ` de ${brl(teto)} (${Math.round(g / teto * 100)}%)` : ''));
     add('Parte dos gastos do mês', tot ? (t.valor / tot * 100).toFixed(1).replace('.', ',') + '%' : '');
@@ -722,7 +735,7 @@ function ficha() {
   $('#movIn').innerHTML = `<div class="muted">${ent ? 'Entrada' : 'Gasto'}</div><h3 style="margin:2px 0">${esc(t.desc)}</h3><div class="num" style="font-size:30px;font-weight:600;margin:4px 0 10px ${''}">${ent ? '+ ' : ''}${brl(t.valor)}</div>${linhas.join('')}
     <div style="display:flex;gap:8px;margin-top:16px"><button type="button" class="main" data-ed style="flex:1">Editar</button><button type="button" data-ap>${confApaga ? 'Apagar mesmo?' : 'Apagar'}</button><button type="button" data-fx>Fechar</button></div>`;
 }
-function abreFicha(id) { fichaId = id; confApaga = false; ficha(); $('#mov').classList.add('on'); }
+function abreFicha(id) { fichaId = id; confApaga = false; ficha(); $('#mov').classList.add('on'); contaTudo($('#movIn')); }
 function fechaFicha() { $('#mov').classList.remove('on'); fichaId = null; confApaga = false; }
 const clicaItem = e => { const li = e.target.closest('[data-mov]'); if (li) abreFicha(li.dataset.mov); };
 $('#lista').addEventListener('click', clicaItem);
@@ -736,7 +749,7 @@ $('#mov').addEventListener('click', async e => {
   } else if (e.target.closest('[data-ed]')) {
     editando = t; fechaFicha(); ir('lancar');
     $('#dTipo').value = t.tipo; $('#dValor').value = t.valor; $('#dDesc').value = t.desc; $('#dCat').value = t.cat || 'outros'; $('#dForma').value = t.forma;
-    $('#dData').value = t.data || hoje(); $('#dHora').value = t.hora || agoraHM(); $('#dParc').value = t.parc > 1 ? t.parc : ''; $('#draft').hidden = false; projecao(); $('#dValor').focus();
+    $('#dData').value = t.data || hoje(); $('#dHora').value = t.hora || agoraHM(); $('#dParc').value = t.parc > 1 ? t.parc : ''; $('#draft').hidden = false; projecao(); document.activeElement?.blur?.();
     aviso('Editando: mexa no que quiser e toque em Confirmar.');
   }
 });
@@ -760,9 +773,9 @@ if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (tinha) location.reload(); }); // versão nova assumiu: recarrega uma vez
 }
-render(); montaCfg(); sincroniza();
+render(); montaCfg(); sincroniza(); contaTudo();
 setInterval(() => { if (!document.hidden) sincroniza(); }, 20000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) sincroniza(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { sincroniza(); contaTudo($('[data-aba]:not([hidden])')); } });
 
 /* autoverificação da frase falada */
 console.assert(parse('pizza 65 no Inter').valor === 65 && parse('pizza 65 no Inter').forma === 'inter' && parse('pizza 65 no Inter').cat === 'comida');
