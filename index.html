@@ -121,7 +121,7 @@ button:active{transform:scale(.96)}
 .cx.sel .fl{display:block;position:absolute;left:18px;top:62px;font-size:12px;opacity:.85}
 .cx.sel .num{position:absolute;left:18px;top:78px;margin:0;font-size:30px;line-height:1.1;animation:fadeN .6s ease}
 .cx.sel .bar2{display:block;position:absolute;left:18px;right:18px;bottom:16px;height:6px;border-radius:4px;background:rgba(255,255,255,.28);overflow:hidden}
-.cx .bar2 b{display:block;height:100%;width:0;background:#fff;border-radius:4px;transition:width 1.2s cubic-bezier(.22,1,.36,1) .5s}.cx.sel .bar2 b{width:var(--p)}
+.cx .bar2 b{display:block;height:100%;width:0;background:#fff;border-radius:4px}.cx.sel .bar2 b{width:var(--p);animation:enche 1.4s cubic-bezier(.22,1,.36,1) .5s backwards}@keyframes enche{from{width:0}}
 @keyframes fadeN{from{opacity:0}to{opacity:1}}
 .cx .ni{display:flex;align-items:center;gap:10px}
 .cx .nm{line-height:1.15}
