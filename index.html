@@ -81,6 +81,23 @@ body.pulso main,body.pulso [data-aba]{animation:fxSalta .6s cubic-bezier(.2,.8,.
 button{transition:transform .12s ease,background .2s ease,color .2s ease}
 button:active{transform:scale(.96)}
 .nav button{transition:color .25s ease}
+
+/* efeito ao tocar nas abas */
+.nav button svg{transform-box:fill-box;transform-origin:center;overflow:visible}
+.nav button svg *{transform-box:fill-box;transform-origin:center}
+.nav button.anim[data-ir="inicio"] svg{animation:aPula .6s cubic-bezier(.3,1.6,.5,1)}
+.nav button.anim[data-ir="extrato"] .rola{animation:aRola .9s cubic-bezier(.45,0,.25,1)}
+.nav button.anim[data-ir="cartoes"] svg{animation:aGira .8s cubic-bezier(.4,0,.2,1)}
+.nav button.anim[data-ir="lancar"] .aro{stroke-dasharray:1;animation:aAro .8s cubic-bezier(.4,0,.2,1)}
+.nav button.anim[data-ir="lancar"] .mais{animation:aMais .8s cubic-bezier(.3,1.3,.5,1)}
+.nav button.anim[data-ir="ajustes"] svg{animation:aEngr .8s cubic-bezier(.4,0,.2,1)}
+@keyframes aPula{40%{transform:translateY(-4px)}}
+@keyframes aRola{from{transform:translateY(0)}to{transform:translateY(-12px)}}
+@keyframes aGira{from{transform:perspective(120px) rotateY(0)}to{transform:perspective(120px) rotateY(360deg)}}
+@keyframes aAro{from{stroke-dashoffset:1;transform:rotate(-200deg)}to{stroke-dashoffset:0;transform:rotate(0)}}
+@keyframes aMais{from{transform:scale(0) rotate(-180deg)}to{transform:scale(1) rotate(0)}}
+@keyframes aEngr{from{transform:rotate(0)}to{transform:rotate(180deg)}}
+@media (prefers-reduced-motion:reduce){.nav button.anim svg,.nav button.anim svg *{animation:none!important}}
 .nav,.nav *{touch-action:none;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 .card,.fat{transition:transform .15s ease}
 @keyframes sobe{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
@@ -256,9 +273,9 @@ button:active{transform:scale(.96)}
 </main>
 <nav class="nav" aria-label="Telas"><div>
   <button data-ir="inicio" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/></svg>Início</button>
-  <button data-ir="extrato"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Extrato</button>
+  <button data-ir="extrato"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><defs><clipPath id="cpExt"><rect x="5" y="4.5" width="14" height="15"/></clipPath></defs><rect x="4" y="3" width="16" height="18" rx="2"/><g clip-path="url(#cpExt)"><path class="rola" d="M8 8h8M8 12h8M8 16h5M8 20h8M8 24h8M8 28h5"/></g></svg>Extrato</button>
   <button data-ir="cartoes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M6 15h4"/></svg>Cartões</button>
-  <button data-ir="lancar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Novo</button>
+  <button data-ir="lancar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle class="aro" cx="12" cy="12" r="9" pathLength="1"/><path class="mais" d="M12 8v8M8 12h8"/></svg>Novo</button>
   <button data-ir="ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Ajustes</button>
 </div></nav>
 
@@ -743,7 +760,7 @@ function ir(a) {
   document.querySelectorAll('[data-ir]').forEach(b => b.dataset.ir === a ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   $('#alertas').hidden = a !== 'inicio'; scrollTo(0, 0); if (a === 'cartoes') { aberto = null; painel = false; saindo = false; $('#cartDet').classList.remove('on'); ordem.length === 4 && aplica(false); anima(); } render(); contaTudo($('[data-aba]:not([hidden])'));
 }
-document.querySelectorAll('[data-ir]').forEach(b => b.onclick = () => ir(b.dataset.ir));
+document.querySelectorAll('[data-ir]').forEach(b => b.onclick = () => { ir(b.dataset.ir); if (b.closest('.nav')) { b.classList.remove('anim'); void b.offsetWidth; b.classList.add('anim'); setTimeout(() => b.classList.remove('anim'), 1000); } });
 const vaiMes = k => { const [y, m] = mes.split('-'), d = new Date(+y, +m - 1 + k, 1); mes = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; render(); montaCfg(); sincroniza(); };
 const OLHO = ['<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>'];
