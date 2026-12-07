@@ -90,21 +90,17 @@ button:active{transform:scale(.96)}
 .tile{background:#0e211a;border-radius:16px;padding:12px}
 .tile small{display:block;color:var(--muted);font-size:12px}.tile b{font-size:18px}
 .carteira{position:relative;touch-action:pan-y;user-select:none;-webkit-user-select:none}
-.cx{position:absolute;left:0;right:0;height:150px;border-radius:22px;padding:8px 16px;color:#fff;display:flex;justify-content:space-between;align-items:flex-start;font-size:16px;box-shadow:0 -6px 16px rgba(0,0,0,.35);transition:top .4s cubic-bezier(.3,1.4,.5,1),transform .4s cubic-bezier(.3,1.4,.5,1);cursor:grab}
+.cx{position:absolute;left:0;right:0;height:150px;border-radius:22px;padding:8px 16px;color:#fff;display:flex;justify-content:space-between;align-items:flex-start;font-size:16px;box-shadow:0 -6px 16px rgba(0,0,0,.35);transition:top .85s cubic-bezier(.22,1,.36,1),transform .7s cubic-bezier(.22,1,.36,1),opacity .45s ease;cursor:grab}
 .cx{will-change:transform}
-.cx.some{opacity:0;transform:translateY(36px) scale(.97)!important;transition:transform .5s ease,opacity .35s ease!important}
-.cx.vem::before,.cx.brilha::before{animation:brilho .9s ease .1s}
+.cx.brilha::before{animation:brilho .9s ease .1s}
 @keyframes brilho{from{transform:translateX(-130%)}to{transform:translateX(130%)}}
-.cx.volta1{animation:volta1 .6s cubic-bezier(.45,0,.2,1) forwards}
-@keyframes volta1{40%{transform:translateY(calc(var(--dy) * .4)) rotateX(-5deg) scale(.99)}100%{transform:translateY(var(--dy)) rotateX(0) scale(.98)}}
-.cx.sai{animation:vai .28s ease-in forwards}
-@keyframes vai{to{transform:translateY(70px) scale(.86);opacity:0}}
-.det.sai{animation:detvai .35s ease-in-out forwards}
-@keyframes detvai{to{opacity:0;transform:translateY(24px)}}
-.det.vem{animation:detvem .7s cubic-bezier(.22,1,.36,1) backwards}
-@keyframes detvem{from{opacity:0;transform:translateY(24px)}}
-.cx.volta{animation:volta .7s cubic-bezier(.22,1,.36,1) backwards;animation-delay:calc(var(--i) * 70ms)}
-@keyframes volta{from{transform:translateY(-34px) scale(.92);opacity:0}}
+.gr{display:grid;grid-template-rows:0fr;transition:grid-template-rows .6s cubic-bezier(.22,1,.36,1)}
+.gr.on{grid-template-rows:1fr}
+.dw{overflow:hidden;min-height:0}
+.gr .det{opacity:0;transition:opacity .45s ease .1s}
+.gr.on .det{opacity:1}
+#cartoes{transition:height .8s cubic-bezier(.22,1,.36,1)}
+#cartoes.sem,#cartoes.sem .cx{transition:none!important}
 .cx.arrasta{transition:none;cursor:grabbing}
 .cx small{display:block;opacity:.8;font-size:11px;font-weight:400;line-height:1.2}
 .cx .lg{width:32px;height:32px;border-radius:50%;flex:none;box-shadow:0 1px 4px rgba(0,0,0,.35)}
@@ -171,7 +167,7 @@ button:active{transform:scale(.96)}
 </div>
 
 <div data-aba="cartoes" hidden>
-  <section class="card"><div id="cartoes" class="carteira"></div><div id="cartDet"></div></section>
+  <section class="card"><div id="cartoes" class="carteira"></div><div id="cartDet" class="gr"><div class="dw"><div class="det" id="detIn"></div></div></div></section>
   <section class="card" id="metaBox" aria-labelledby="hMeta">
     <h2 id="hMeta">Sonho com data marcada</h2>
     <div id="meta"></div>
@@ -326,7 +322,7 @@ const catNome = id => nomeDe(CATS, id);
 
 /* não refaz um pedaço da tela se o conteúdo é igual: a atualização de 20s não pisca nada */
 (() => {
-  const d = Object.getOwnPropertyDescriptor(Element.prototype, 'innerHTML'), ult = new WeakMap(), ids = new Set(['pizza','tetos','lista','rows','alertas','meta','extTiles','hojeTiles','cartoes','cartDet']);
+  const d = Object.getOwnPropertyDescriptor(Element.prototype, 'innerHTML'), ult = new WeakMap(), ids = new Set(['pizza','tetos','lista','rows','alertas','meta','extTiles','hojeTiles','cartoes']);
   Object.defineProperty(Element.prototype, 'innerHTML', {get: d.get, set(v) { if (ids.has(this.id)) { if (ult.get(this) === v) return; ult.set(this, v); } d.set.call(this, v); }});
 })();
 
@@ -349,84 +345,103 @@ function contar(el, alvo) {
   requestAnimationFrame(passo);
 }
 
-/* ---------- carteira de cartões: arraste para o lado e o cartão vai pro fundo; toque num de trás e ele vem pra frente ---------- */
-let ordem = ['nubank', 'inter', 'bradesco', 'picpay'], aberto = null, arrastando = false, ultR = null, ultCor = null;
+/* ---------- carteira de cartões: pilha; toque abre o cartão; arrastar para o lado passa o cartão ---------- */
+const IDS = ['nubank', 'inter', 'bradesco', 'picpay'];
+let ordem = [...IDS], aberto = null, painel = false, saindo = false, arrastando = false, ultR = null, ultCor = null;
 const PASSO = 46, LOGO = id => `logo-${id}.png`;
+const bonito = t => t.toLowerCase().replace(/(^|\s)(\S)/g, (m, a, b) => a + b.toUpperCase()).replace(/ (De|Da|Do|Das|Dos|E)(?= )/g, x => x.toLowerCase());
+const cartaoEl = id => $(`#cartoes .cx[data-c="${id}"]`);
+// põe cada cartão no lugar (pilha, ou só o aberto); anim=false posiciona sem animar
+function aplica(anim) {
+  const box = $('#cartoes'), n = ordem.length;
+  if (!anim) box.classList.add('sem');
+  box.style.height = (150 + (aberto ? 0 : PASSO * (n - 1))) + 'px';
+  box.querySelectorAll('.cx').forEach(c => {
+    const id = c.dataset.c, p = ordem.indexOf(id), fora = aberto && id !== aberto;
+    c.style.top = (id === aberto ? 0 : p * PASSO) + 'px'; c.style.zIndex = id === aberto ? 30 : p;
+    c.style.opacity = fora ? 0 : 1; c.style.transform = fora ? 'translateY(30px) scale(.96)' : ''; c.style.pointerEvents = fora ? 'none' : '';
+  });
+  if (!anim) { void box.offsetHeight; box.classList.remove('sem'); }
+}
 function desenhaCartoes(r, COR) {
   ultR = r; ultCor = COR;
-  const box = $('#cartoes'), n = ordem.length;
-  box.style.height = (150 + (aberto ? 0 : PASSO * (n - 1))) + 'px';
-  box.innerHTML = (aberto ? [aberto] : ordem).map((id, p) => `<div class="cx" data-c="${id}" style="top:${aberto ? 0 : p * PASSO}px;z-index:${p};background-color:${COR[id]}"><span class="ni"><img class="lg" src="${LOGO(id)}" alt="" draggable="false"><span class="nm">${nomeDe(FORMAS, id)}<small>Cartão de crédito</small></span></span><strong class="num">${brl(r.porForma[id] || 0)}</strong><i class="chip"></i><svg class="cl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 7c2 3 2 7 0 10M12 5c3 4 3 10 0 14M16 3c4 5 4 13 0 18"/></svg>${((cfg.cartoes || {})[id] || {}).final ? `<span class="dg">•••• •••• •••• ${esc(cfg.cartoes[id].final)}</span>` : ''}</div>`).join('');
-  box.style.marginBottom = '12px'; detalhe();
+  const box = $('#cartoes');
+  box.innerHTML = IDS.map(id => `<div class="cx" data-c="${id}" style="background-color:${COR[id]}"><span class="ni"><img class="lg" src="${LOGO(id)}" alt="" draggable="false"><span class="nm">${nomeDe(FORMAS, id)}<small>Cartão de crédito</small></span></span><strong class="num">${brl(r.porForma[id] || 0)}</strong><i class="chip"></i><svg class="cl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 7c2 3 2 7 0 10M12 5c3 4 3 10 0 14M16 3c4 5 4 13 0 18"/></svg>${((cfg.cartoes || {})[id] || {}).final ? `<span class="dg">•••• •••• •••• ${esc(cfg.cartoes[id].final)}</span>` : ''}</div>`).join('');
+  box.style.marginBottom = '12px';
+  if (!saindo && !arrastando) aplica(false);
+  detalhe();
 }
 function detalhe() {
-  const r = ultR, d = $('#cartDet'); if (!r) return;
-  if (!aberto) { d.innerHTML = ''; return; }
+  const r = ultR, d = $('#detIn'); if (!r || !aberto || !painel) return;
   const id = aberto, c = (cfg.cartoes || {})[id] || {}, v = r.porForma[id] || 0, lim = +c.limite || 0, pc = lim ? Math.min(100, v / lim * 100) : 0;
   const its = r.l.filter(t => t.forma === id && t.tipo !== 'entrada'), maior = its.reduce((a, t) => t.valor > a.valor ? t : a, {valor: 0});
-  d.innerHTML = `<div class="det"><div class="cab"><button type="button" class="seta" data-volta aria-label="Voltar a todos os cartões">‹</button><div class="nm"><strong>${nomeDe(FORMAS, id)}</strong><small>Cartão de crédito${c.final ? ' · •••• ' + esc(c.final) : ''}</small></div></div>
+  d.innerHTML = `<div class="cab"><button type="button" class="seta" data-volta aria-label="Voltar a todos os cartões">‹</button><div class="nm"><strong>${nomeDe(FORMAS, id)}</strong><small>Cartão de crédito${c.final ? ' · •••• ' + esc(c.final) : ''}</small></div></div>
     <div class="muted" style="margin-top:10px">Fatura atual</div><div class="val num">${brl(v)}</div>
     ${lim ? `<div class="bar"><i style="width:${pc}%"></i></div><div class="muted" style="margin-top:6px">${Math.round(pc)}% do limite de ${brl(lim)}</div>` : ''}
     <div class="tiles" style="margin-top:12px"><div class="tile"><small>Compras na fatura</small><b>${its.length}</b></div><div class="tile"><small>${lim ? 'Disponível' : 'Maior compra'}</small><b class="num">${brl(lim ? Math.max(0, lim - v) : maior.valor)}</b></div></div>
     ${lim && maior.valor ? `<div class="muted" style="margin-top:10px">Maior compra: ${esc(maior.desc)} · ${brl(maior.valor)}</div>` : ''}
     <div class="dia" style="margin-top:14px">O que está na fatura</div>
     ${its.map(t => `<div class="cat"><span class="n">${esc(bonito(t.desc))}<small>${esc(catNome(t.cat))}${t.data ? ' · ' + t.data.slice(8) + '/' + t.data.slice(5, 7) : ''}</small></span><strong class="num">${brl(t.valor)}</strong></div>`).join('') || '<p class="muted">Nenhuma compra neste cartão.</p>'}
-    ${its.length ? `<div class="cat"><span class="n"><strong>Total da fatura</strong></span><strong class="num">${brl(v)}</strong></div>` : ''}</div>`;
+    ${its.length ? `<div class="cat"><span class="n"><strong>Total da fatura</strong></span><strong class="num">${brl(v)}</strong></div>` : ''}`;
 }
-const SUAVE = 'cubic-bezier(.22,1,.36,1)';
 function abreCartao(id) {
-  if (saindo) return; saindo = true;
-  const box = $('#cartoes'), cs = [...box.querySelectorAll('.cx')], sel = box.querySelector(`.cx[data-c="${id}"]`), slot = ordem.indexOf(id);
-  box.style.transition = `height .8s ${SUAVE}`; box.style.height = '150px';
-  cs.forEach(c => { if (c !== sel) c.classList.add('some'); });
-  sel.style.zIndex = 20; sel.classList.add('brilha');
-  sel.style.transition = `transform .85s ${SUAVE}`; sel.style.transform = `translateY(${-slot * PASSO}px)`;
-  // o cartão continua no lugar (sem redesenhar); as informações entram quando ele já está quase chegando
-  setTimeout(() => {
-    cs.forEach(c => { if (c !== sel) c.remove(); });
-    aberto = id; detalhe();
-    const dt = $('#cartDet .det'); dt.classList.add('vem'); setTimeout(() => { dt.classList.remove('vem'); sel.classList.remove('brilha'); saindo = false; }, 800);
-  }, 520);
+  if (saindo) return; saindo = true; aberto = id;
+  const c = cartaoEl(id); c.classList.add('brilha'); aplica(true);
+  setTimeout(() => { painel = true; detalhe(); $('#cartDet').classList.add('on'); }, 520);
+  setTimeout(() => { c.classList.remove('brilha'); saindo = false; }, 1100);
 }
-const EMO = {gasolina:'⛽', assinaturas:'🔁', igreja:'🙏', saude:'💊', transporte:'🚌', compras:'🛍️', lazer:'🎟️', comida:'🍕', familia:'👨‍👩‍👧', outros:'📦', _:'📦'};
-const bonito = t => t.toLowerCase().replace(/(^|\s)(\S)/g, (m, a, b) => a + b.toUpperCase()).replace(/ (De|Da|Do|Das|Dos|E)(?= )/g, x => x.toLowerCase());
-let saindo = false;
 function fechaCartao() {
-  if (saindo) return; saindo = true;
-  $('#cartDet .det').classList.add('sai');
+  if (saindo) return; saindo = true; painel = false; $('#cartDet').classList.remove('on');
+  setTimeout(() => {   // 1º as informações fecham; 2º o cartão volta pra pilha
+    const id = aberto; ordem = [...ordem.filter(x => x !== id), id]; aberto = null;
+    const c = cartaoEl(id); c.classList.add('brilha'); aplica(true);
+    setTimeout(() => { c.classList.remove('brilha'); $('#detIn').innerHTML = ''; saindo = false; }, 1000);
+  }, 450);
+}
+// com um cartão aberto, deslizar para o lado mostra o vizinho
+function trocaCartao(dir) {
+  if (saindo) return; saindo = true; painel = false; $('#cartDet').classList.remove('on');
+  const box = $('#cartoes'), n = ordem.length, novo = ordem[(ordem.indexOf(aberto) - dir + n) % n], velho = cartaoEl(aberto), nv = cartaoEl(novo);
+  velho.style.transition = 'transform .4s ease-in, opacity .3s ease'; velho.style.transform = `translateX(${dir * 120}%) rotate(${dir * 14}deg)`; velho.style.opacity = 0;
   setTimeout(() => {
-    const id = aberto, n = ordem.length;
-    ordem = [...ordem.filter(x => x !== id), id]; aberto = null;
-    const box = $('#cartoes'); box.style.transition = ''; desenhaCartoes(ultR, ultCor); detalhe();
-    const cs = [...box.querySelectorAll('.cx')], sel = cs[cs.length - 1], full = box.style.height;
-    box.style.height = '150px'; sel.style.transform = `translateY(${-(n - 1) * PASSO}px)`; sel.style.transition = 'none';
-    cs.forEach((c, i) => { if (c !== sel) { c.classList.add('some'); c.style.transition = 'none'; } });
-    void box.offsetHeight;
-    box.style.transition = `height .8s ${SUAVE}`; box.style.height = full;
-    sel.style.transition = `transform .85s ${SUAVE}`; sel.style.transform = ''; sel.classList.add('brilha');
-    cs.forEach((c, i) => { if (c !== sel) { c.style.transition = `opacity .5s ease ${0.35 + i * 0.08}s, transform .6s ${SUAVE} ${0.35 + i * 0.08}s`; c.classList.remove('some'); } });
-    setTimeout(() => { box.style.transition = ''; cs.forEach(c => { c.style.transition = ''; c.style.transform = ''; c.classList.remove('brilha'); }); saindo = false; }, 1300);
-  }, 380);
+    velho.style.transition = ''; aberto = novo; aplica(false);
+    nv.style.transition = 'none'; nv.style.transform = `translateX(${-dir * 90}px)`; nv.style.opacity = 0; void nv.offsetHeight;
+    nv.style.transition = ''; nv.style.transform = ''; nv.style.opacity = 1; nv.classList.add('brilha');
+    setTimeout(() => { painel = true; detalhe(); $('#cartDet').classList.add('on'); }, 350);
+    setTimeout(() => { nv.classList.remove('brilha'); saindo = false; }, 1000);
+  }, 400);
+}
+// na pilha, deslizar o cartão da frente manda ele pro fundo
+function mandaPraTras(id, dir) {
+  saindo = true; const c = cartaoEl(id);
+  c.style.transition = 'transform .35s ease-in, opacity .3s ease'; c.style.transform = `translateX(${dir * 130}%) rotate(${dir * 16}deg)`; c.style.opacity = 0;
+  setTimeout(() => {
+    ordem = [id, ...ordem.filter(x => x !== id)];
+    c.style.transition = 'none'; c.style.transform = ''; c.style.top = '0px'; c.style.zIndex = 0; void c.offsetHeight; c.style.transition = '';
+    aplica(true);
+    setTimeout(() => { saindo = false; }, 900);
+  }, 350);
 }
 $('#cartDet').addEventListener('click', e => { if (e.target.closest('[data-volta]')) fechaCartao(); });
 (function () {
   const box = $('#cartoes'); let el = null, x0 = 0, dx = 0, mexeu = false;
   box.addEventListener('pointerdown', e => {
-    const c = e.target.closest('.cx'); if (!c) return;
+    if (saindo) return;
+    const c = e.target.closest('.cx'); if (!c || c.style.pointerEvents === 'none') return;
     el = c; x0 = e.clientX; dx = 0; mexeu = false; arrastando = true;
-    if (!aberto && c.dataset.c === ordem[ordem.length - 1]) { c.classList.add('arrasta'); c.setPointerCapture(e.pointerId); }
+    if (aberto ? c.dataset.c === aberto : c.dataset.c === ordem[ordem.length - 1]) { c.classList.add('arrasta'); c.setPointerCapture(e.pointerId); }
   });
   box.addEventListener('pointermove', e => {
-    if (!el || aberto || el.dataset.c !== ordem[ordem.length - 1]) return;
-    dx = e.clientX - x0; if (Math.abs(dx) > 6) mexeu = true;
+    if (!el || !el.classList.contains('arrasta')) return;
+    dx = e.clientX - x0; if (Math.abs(dx) > 8) mexeu = true;
     el.style.transform = `translateX(${dx}px) rotate(${dx / 25}deg)`;
   });
   const solta = () => {
     if (!el) return;
-    const id = el.dataset.c;
-    el.classList.remove('arrasta'); el.style.transform = ''; el = null; arrastando = false;
-    if (!mexeu) { aberto ? fechaCartao() : abreCartao(id); return; }
-    box.querySelectorAll('.cx').forEach(c => { const p = ordem.indexOf(c.dataset.c); c.style.top = p * PASSO + 'px'; c.style.zIndex = p; });
+    const c = el, id = c.dataset.c; el = null; arrastando = false; c.classList.remove('arrasta');
+    if (!mexeu) { c.style.transform = ''; aberto ? fechaCartao() : abreCartao(id); return; }
+    if (Math.abs(dx) > 70) { aberto ? trocaCartao(dx < 0 ? -1 : 1) : mandaPraTras(id, dx < 0 ? -1 : 1); }
+    else c.style.transform = '';
   };
   box.addEventListener('pointerup', solta); box.addEventListener('pointercancel', solta);
 })();
@@ -611,7 +626,7 @@ const ABAS = ['inicio','extrato','cartoes','lancar','ajustes'];
 function ir(a) {
   ABAS.forEach(x => document.querySelector(`[data-aba="${x}"]`).hidden = x !== a);
   document.querySelectorAll('[data-ir]').forEach(b => b.dataset.ir === a ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
-  $('#alertas').hidden = a !== 'inicio'; scrollTo(0, 0); if (a === 'cartoes') { aberto = null; anima(); } render();
+  $('#alertas').hidden = a !== 'inicio'; scrollTo(0, 0); if (a === 'cartoes') { aberto = null; painel = false; saindo = false; $('#cartDet').classList.remove('on'); ordem.length === 4 && aplica(false); anima(); } render();
 }
 document.querySelectorAll('[data-ir]').forEach(b => b.onclick = () => ir(b.dataset.ir));
 const vaiMes = k => { const [y, m] = mes.split('-'), d = new Date(+y, +m - 1 + k, 1); mes = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; render(); montaCfg(); sincroniza(); };
