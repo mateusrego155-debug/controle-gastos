@@ -49,13 +49,13 @@ label{display:grid;gap:4px;font-size:14px;color:var(--muted)}
 .li .v{text-align:right;font-variant-numeric:tabular-nums}
 .li .ds{display:flex;align-items:center;gap:8px}.sd{width:20px;height:20px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;flex:none}.sd.e{background:rgba(52,211,153,.18);color:var(--ok)}.sd.s{background:rgba(248,113,113,.18);color:var(--bad)}.li .v.sai{color:var(--bad)}
 #fx{position:fixed;inset:0;z-index:300;pointer-events:none;overflow:hidden;display:none}
-#fx.on{display:block;animation:fxFundo 1s ease forwards}
+#fx.on{display:block;animation:fxFundo 1.4s ease forwards}
 #fx .pt{position:absolute;left:50%;top:50%;margin:-4px 0 0 -4px;will-change:transform}
 #fx .onda{position:absolute;left:50%;top:50%;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;background:var(--fxc);opacity:0}
 #fx.on .onda{animation:fxOnda .95s cubic-bezier(.2,.7,.2,1) forwards}
 #fx.on .o2{animation-delay:.12s;animation-duration:1.05s}
 #fx .ok-ic{position:absolute;left:50%;top:50%;width:84px;height:84px;margin:-42px 0 0 -42px;border-radius:50%;background:var(--fxc);color:#06251a;display:flex;align-items:center;justify-content:center;opacity:0;transform:scale(.3)}
-#fx.on .ok-ic{animation:fxIcone 1s cubic-bezier(.2,1.4,.4,1) forwards}
+#fx.on .ok-ic{animation:fxIcone 1.4s cubic-bezier(.3,1.2,.4,1) forwards}
 body.pulso main,body.pulso [data-aba]{animation:fxSalta .6s cubic-bezier(.2,.8,.2,1)}
 @keyframes fxSalta{0%{transform:scale(1)}30%{transform:scale(.985)}100%{transform:scale(1)}}
 @keyframes fxFundo{0%{background:rgba(255,255,255,0)}15%{background:rgba(255,255,255,.07)}100%{background:rgba(255,255,255,0)}}
@@ -363,10 +363,11 @@ function parse(t) {
 
 /* ---------- contas do mês ---------- */
 // Itens do mês: o que está na planilha (fonte da verdade) + o que ainda não foi enviado.
+const ocultas = new Map(); // apagadas na planilha, escondidas na hora enquanto a planilha confirma
 function itensMes(m) {
   const p = plan[m], pend = txs.filter(t => (t.data || '').startsWith(m) && (!p || !t.ok));
   const usados = new Set(); // dia/hora guardados só no app, casados com a linha da planilha por forma + valor + descrição
-  const dePlan = p ? p.itens.map(i => {
+  const dePlan = p ? p.itens.filter(i => !ocultas.has('s' + i.bloco + i.linha)).map(i => {
     const h = hist.find(x => !usados.has(x) && x.forma === i.bloco && x.data.startsWith(m) && Math.abs(x.valor - i.valor) < .005 && norm(x.desc) === norm(i.desc));
     if (h) usados.add(h);
     return {key:'s' + i.bloco + i.linha, tipo:'saida', desc:i.desc, valor:i.valor, cat:catDe(norm(i.desc)), forma:i.bloco, data:h ? h.data : '', hora:h ? h.hora : '', parc:h ? h.parc : 0, sheet:{mes:m, bloco:i.bloco, linha:i.linha, desc:i.desc, valor:i.valor}};
@@ -380,7 +381,7 @@ function resumo(m) {
   const deb = sum(saidas.filter(t => !CARTAO.has(t.forma))), car = sum(saidas.filter(t => CARTAO.has(t.forma)));
   const porCat = {}, porForma = {};
   saidas.forEach(t => { porCat[t.cat] = (porCat[t.cat] || 0) + t.valor; porForma[t.forma] = (porForma[t.forma] || 0) + t.valor; });
-  const saldo = p ? p.saldo + pe - ps : ent - deb - car;
+  const saldo = p ? p.saldo + pe - ps + sum([...ocultas.values()].filter(o => o.mes === m)) : ent - deb - car;
   return {l, ent, deb, car, saldo, bolso: saldo + car, fixas: p ? p.fixas : 0, planilha: !!p, porCat, porForma};
 }
 const estado = (gasto, teto) => !teto ? 'ok' : gasto > teto ? 'over' : gasto >= teto * 0.8 ? 'warn' : 'ok';
@@ -641,20 +642,20 @@ function efeito() { // ao lançar: onda + check + explosão de partículas verde
   f.classList.remove('on'); void f.offsetWidth; f.classList.add('on');
   f.querySelectorAll('.pt').forEach(p => p.remove());
   const cores = ['#35d49a', '#6ee7b7', '#a7f3d0', '#22c58b', '#d1fae5'];
-  for (let i = 0; i < 44; i++) {
+  for (let i = 0; i < 110; i++) {
     const p = document.createElement('i'); p.className = 'pt';
-    const t = 5 + Math.random() * 7, ang = Math.random() * Math.PI * 2, forca = 70 + Math.random() * 150;
-    const x = Math.cos(ang) * forca, y = Math.sin(ang) * forca - 60, queda = innerHeight * (.35 + Math.random() * .4);
-    p.style.cssText = `width:${t}px;height:${Math.random() < .5 ? t : t * 2}px;background:${cores[i % 5]};border-radius:${Math.random() < .5 ? '50%' : '2px'}`;
+    const t = 4 + Math.random() * 7, ang = Math.random() * Math.PI * 2, forca = 60 + Math.random() * 190;
+    const x = Math.cos(ang) * forca, y = Math.sin(ang) * forca, queda = innerHeight * (.3 + Math.random() * .5), dur = 2200 + Math.random() * 1200;
+    p.style.cssText = `width:${t}px;height:${Math.random() < .5 ? t : t * 1.8}px;background:${cores[i % 5]};border-radius:${Math.random() < .5 ? '50%' : '2px'}`;
     f.appendChild(p);
     p.animate([
-      { transform: 'translate(0,0) scale(.2) rotate(0)', opacity: 1 },
-      { transform: `translate(${x}px,${y}px) scale(1) rotate(${Math.random() * 180}deg)`, opacity: 1, offset: .35 },
-      { transform: `translate(${x * 1.25}px,${y + queda}px) scale(.8) rotate(${Math.random() * 540}deg)`, opacity: 0 }
-    ], { duration: 1300 + Math.random() * 600, easing: 'cubic-bezier(.2,.7,.4,1)', fill: 'forwards' });
+      { transform: 'translate(0,0) scale(.2) rotate(0)', opacity: 1, easing: 'cubic-bezier(.1,.7,.3,1)' },
+      { transform: `translate(${x}px,${y}px) scale(1) rotate(${Math.random() * 200}deg)`, opacity: 1, offset: .4, easing: 'cubic-bezier(.45,0,.9,.6)' },
+      { transform: `translate(${x * 1.15}px,${y + queda}px) scale(.8) rotate(${Math.random() * 500}deg)`, opacity: 0 }
+    ], { duration: dur, delay: Math.random() * 120, fill: 'forwards' });
   }
   document.body.classList.remove('pulso'); void document.body.offsetWidth; document.body.classList.add('pulso');
-  clearTimeout(tFx); tFx = setTimeout(() => { f.classList.remove('on'); document.body.classList.remove('pulso'); f.querySelectorAll('.pt').forEach(p => p.remove()); }, 2000);
+  clearTimeout(tFx); tFx = setTimeout(() => { f.classList.remove('on'); document.body.classList.remove('pulso'); f.querySelectorAll('.pt').forEach(p => p.remove()); }, 3600);
 }
 function fechar() { const eraEdicao = !!editando; $('#draft').hidden = true; $('#texto').value = ''; base = ''; editando = null; return eraEdicao; }
 async function salvar() {
@@ -782,7 +783,12 @@ $('#mov').addEventListener('click', async e => {
   const t = resumo(mes).l.find(x => x.key === fichaId); if (!t) return;
   if (e.target.closest('[data-ap]')) {
     if (!confApaga) { confApaga = true; ficha(); return; }
-    if (await apaga(t)) { fechaFicha(); render(); aviso('Movimentação apagada.'); } else { confApaga = false; ficha(); }
+    if (t.sheet) { // some na hora; a planilha confirma em segundo plano
+      if (!cfg.sheetUrl || !navigator.onLine) { aviso('Sem internet: para mexer na planilha preciso estar online.'); confApaga = false; ficha(); return; }
+      ocultas.set(t.key, {mes: t.sheet.mes, valor: t.valor}); fechaFicha(); render(); aviso('Movimentação apagada.');
+      try { await chama({apagar:[t.sheet]}); await puxa(t.sheet.mes); } catch (err) { aviso('Não consegui apagar: ' + err.message); }
+      ocultas.delete(t.key); render();
+    } else if (await apaga(t)) { fechaFicha(); render(); aviso('Movimentação apagada.'); } else { confApaga = false; ficha(); }
   } else if (e.target.closest('[data-ed]')) {
     editando = t; fechaFicha(); ir('lancar');
     $('#dTipo').value = t.tipo; $('#dValor').value = t.valor; $('#dDesc').value = t.desc; $('#dCat').value = t.cat || 'outros'; $('#dForma').value = t.forma;
