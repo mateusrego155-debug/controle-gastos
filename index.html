@@ -54,7 +54,7 @@ label{display:grid;gap:4px;font-size:14px;color:var(--muted)}
 .dg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
 .dg .full{grid-column:1/-1}
 .proj{margin-top:10px;padding:8px 10px;border-radius:10px;background:var(--tint);font-size:14px}
-.nav{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:10px}
+.nav{position:fixed;left:0;right:0;bottom:0;background:linear-gradient(to top,var(--bg) 78%,rgba(11,26,20,0));display:flex;justify-content:center;padding-bottom:10px}
 .nav div{display:flex;width:100%;max-width:520px}
 .nav button{flex:1;border:0;background:none;border-radius:0;color:var(--muted);min-height:56px}
 .nav button[aria-current="page"]{color:var(--accent);font-weight:600}
@@ -89,10 +89,14 @@ button:active{transform:scale(.96)}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .tile{background:#0e211a;border-radius:16px;padding:12px}
 .tile small{display:block;color:var(--muted);font-size:12px}.tile b{font-size:18px}
-.carteira{position:relative;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.carteira{perspective:900px;position:relative;touch-action:pan-y;user-select:none;-webkit-user-select:none}
 .cx{position:absolute;left:0;right:0;height:150px;border-radius:22px;padding:8px 16px;color:#fff;display:flex;justify-content:space-between;align-items:flex-start;font-size:16px;box-shadow:0 -6px 16px rgba(0,0,0,.35);transition:top .4s cubic-bezier(.3,1.4,.5,1),transform .4s cubic-bezier(.3,1.4,.5,1);cursor:grab}
-.cx.vem{animation:vem .5s cubic-bezier(.2,.9,.3,1.15)}
-@keyframes vem{from{transform:translateY(70px) scale(.86);opacity:.5}to{transform:none;opacity:1}}
+.cx.vem{animation:vem .65s cubic-bezier(.25,.8,.3,1)}
+@keyframes vem{0%{transform:translateY(var(--dy)) scale(.97)}55%{transform:translateY(-10px) rotateX(16deg) scale(1.03)}100%{transform:none}}
+.cx.vem::before,.cx.brilha::before{animation:brilho .9s ease .1s}
+@keyframes brilho{from{transform:translateX(-130%)}to{transform:translateX(130%)}}
+.cx.volta1{animation:volta1 .38s cubic-bezier(.5,0,.8,.6) forwards}
+@keyframes volta1{to{transform:translateY(var(--dy)) rotateX(-8deg) scale(.97)}}
 .cx.sai{animation:vai .28s ease-in forwards}
 @keyframes vai{to{transform:translateY(70px) scale(.86);opacity:0}}
 .det.sai{animation:detvai .25s ease-in forwards}
@@ -370,21 +374,23 @@ function detalhe() {
     ${its.length ? `<div class="cat"><span class="n"><strong>Total da fatura</strong></span><strong class="num">${brl(v)}</strong></div>` : ''}</div>`;
 }
 function abreCartao(id) {
+  const dy = ordem.indexOf(id) * PASSO;
   aberto = id; desenhaCartoes(ultR, ultCor); detalhe();
-  const c = $('#cartoes .cx'), dt = $('#cartDet .det'); c.classList.add('vem'); dt.classList.add('vem'); setTimeout(() => { c.classList.remove('vem'); dt.classList.remove('vem'); }, 700);
+  const c = $('#cartoes .cx'), dt = $('#cartDet .det'); c.style.setProperty('--dy', dy + 'px'); c.classList.add('vem'); dt.classList.add('vem'); setTimeout(() => { c.classList.remove('vem'); dt.classList.remove('vem'); }, 700);
 }
 const EMO = {gasolina:'⛽', assinaturas:'🔁', igreja:'🙏', saude:'💊', transporte:'🚌', compras:'🛍️', lazer:'🎟️', comida:'🍕', familia:'👨‍👩‍👧', outros:'📦', _:'📦'};
 const bonito = t => t.toLowerCase().replace(/(^|\s)(\S)/g, (m, a, b) => a + b.toUpperCase()).replace(/ (De|Da|Do|Das|Dos|E)(?= )/g, x => x.toLowerCase());
 let saindo = false;
 function fechaCartao() {
   if (saindo) return; saindo = true;
-  document.querySelectorAll('#cartoes .cx, #cartDet .det').forEach(e => e.classList.add('sai'));
+  const cx = $('#cartoes .cx'); cx.style.setProperty('--dy', (ordem.length - 1) * PASSO + 'px'); cx.classList.add('volta1');
+  $('#cartDet .det').classList.add('sai');
   setTimeout(() => {
     if (aberto) ordem = [...ordem.filter(x => x !== aberto), aberto];
     aberto = null; desenhaCartoes(ultR, ultCor); detalhe(); saindo = false;
-    const cs = document.querySelectorAll('#cartoes .cx'); cs.forEach((c, i) => { c.style.setProperty('--i', i); c.classList.add('volta'); });
-    setTimeout(() => cs.forEach(c => c.classList.remove('volta')), 800);
-  }, 280);
+    const cs = document.querySelectorAll('#cartoes .cx'); cs.forEach((c, i) => { c.style.setProperty('--i', i); c.classList.add(i < cs.length - 1 ? 'volta' : 'brilha'); });
+    setTimeout(() => cs.forEach(c => c.classList.remove('volta', 'brilha')), 1000);
+  }, 380);
 }
 $('#cartDet').addEventListener('click', e => { if (e.target.closest('[data-volta]')) fechaCartao(); });
 (function () {
