@@ -91,7 +91,15 @@ button:active{transform:scale(.96)}
 .cx{position:absolute;left:0;right:0;height:150px;border-radius:22px;padding:8px 16px;color:#fff;display:flex;justify-content:space-between;align-items:flex-start;font-size:16px;box-shadow:0 -6px 16px rgba(0,0,0,.35);transition:top .4s cubic-bezier(.3,1.4,.5,1),transform .4s cubic-bezier(.3,1.4,.5,1);cursor:grab}
 .cx.arrasta{transition:none;cursor:grabbing}
 .cx small{display:block;opacity:.8;font-size:11px;font-weight:400;line-height:1.2}
-.cx .lg{width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.92);display:grid;place-items:center;font-weight:800;font-size:13px;flex:none}
+.cx .lg{width:32px;height:32px;border-radius:50%;flex:none;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+.cx{border:1px solid rgba(255,255,255,.2);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 -6px 16px rgba(0,0,0,.35);overflow:hidden;background-image:radial-gradient(120% 90% at 100% 0,rgba(255,255,255,.28),transparent 55%),linear-gradient(135deg,rgba(255,255,255,.16),rgba(0,0,0,.28))!important;background-blend-mode:normal}
+.cx::before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.22) 45%,transparent 60%);transform:translateX(-30%)}
+.cx.arrasta::before{transform:translateX(30%)}
+.cx::before{transition:transform .5s ease}
+.cx .chip{position:absolute;left:18px;top:74px;width:38px;height:28px;border-radius:6px;background:linear-gradient(135deg,#f6e3a1,#c9a24a 55%,#f1d98a);box-shadow:inset 0 0 0 1px rgba(0,0,0,.25);overflow:hidden}
+.cx .chip::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent 32%,rgba(0,0,0,.3) 33%,transparent 35%,transparent 65%,rgba(0,0,0,.3) 66%,transparent 68%),linear-gradient(0deg,transparent 45%,rgba(0,0,0,.3) 46%,transparent 54%)}
+.cx .cl{position:absolute;left:68px;top:76px;width:24px;height:24px;opacity:.85}
+.cx .dg{position:absolute;left:18px;bottom:14px;font-size:15px;letter-spacing:2px;font-weight:600;font-variant-numeric:tabular-nums;text-shadow:0 1px 0 rgba(0,0,0,.45),0 -1px 0 rgba(255,255,255,.25)}
 .cx .ni{display:flex;align-items:center;gap:10px}
 .cx .nm{line-height:1.15}
 .cx strong{margin-top:5px}
@@ -107,7 +115,7 @@ button:active{transform:scale(.96)}
 .dia{font-size:13px;color:var(--muted);margin:14px 0 2px}
 .sonho{border-radius:22px;padding:16px;background:linear-gradient(160deg,#1b4a37,#12271e);position:relative}
 .sonho .pc{position:absolute;right:14px;top:14px;background:var(--accent);color:var(--accent-ink);font-weight:700;border-radius:99px;padding:2px 10px;font-size:13px}
-.nav button{font-size:13px;display:grid;gap:0;place-items:center;padding:6px 0}.nav button span{font-size:20px;line-height:1.1}
+.nav button{font-size:13px;display:grid;gap:0;place-items:center;padding:6px 0}.nav button svg{width:24px;height:24px;margin-bottom:2px}
 .marca{font-weight:700;letter-spacing:.3px}.marca i{color:var(--accent);font-style:normal}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -147,8 +155,8 @@ button:active{transform:scale(.96)}
 </div>
 
 <div data-aba="cartoes" hidden>
-  <section class="card"><h2>Todos os cartões numa tela só</h2><div id="cartoes" class="carteira"></div><div id="cartDet"></div></section>
-  <section class="card" aria-labelledby="hMeta">
+  <section class="card"><div id="cartoes" class="carteira"></div><div id="cartDet"></div></section>
+  <section class="card" id="metaBox" aria-labelledby="hMeta">
     <h2 id="hMeta">Sonho com data marcada</h2>
     <div id="meta"></div>
   </section>
@@ -200,11 +208,11 @@ button:active{transform:scale(.96)}
 </div>
 </main>
 <nav class="nav" aria-label="Telas"><div>
-  <button data-ir="inicio" aria-current="page"><span>🏠</span>Início</button>
-  <button data-ir="extrato"><span>📋</span>Extrato</button>
-  <button data-ir="cartoes"><span>💳</span>Cartões</button>
-  <button data-ir="lancar"><span>➕</span>Lançar</button>
-  <button data-ir="ajustes"><span>⚙️</span>Ajustes</button>
+  <button data-ir="inicio" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/></svg>Início</button>
+  <button data-ir="extrato"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Extrato</button>
+  <button data-ir="cartoes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M6 15h4"/></svg>Cartões</button>
+  <button data-ir="lancar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Lançar</button>
+  <button data-ir="ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Ajustes</button>
 </div></nav>
 
 <script>
@@ -327,12 +335,12 @@ function contar(el, alvo) {
 
 /* ---------- carteira de cartões: arraste para o lado e o cartão vai pro fundo; toque num de trás e ele vem pra frente ---------- */
 let ordem = ['nubank', 'inter', 'bradesco', 'picpay'], arrastando = false, ultR = null, ultCor = null;
-const PASSO = 46, SIGLA = {nubank:'nu', inter:'in', bradesco:'B', picpay:'P'};
+const PASSO = 46, LOGO = id => `logo-${id}.png`;
 function desenhaCartoes(r, COR) {
   ultR = r; ultCor = COR;
   const box = $('#cartoes'), n = ordem.length;
   box.style.height = (150 + PASSO * (n - 1)) + 'px';
-  box.innerHTML = ordem.map((id, p) => `<div class="cx" data-c="${id}" style="top:${p * PASSO}px;z-index:${p};background:${COR[id]}"><span class="ni"><span class="lg" style="color:${COR[id]}">${SIGLA[id]}</span><span class="nm">${nomeDe(FORMAS, id)}<small>Cartão de crédito</small></span></span><strong class="num">${brl(r.porForma[id] || 0)}</strong></div>`).join('');
+  box.innerHTML = ordem.map((id, p) => `<div class="cx" data-c="${id}" style="top:${p * PASSO}px;z-index:${p};background-color:${COR[id]}"><span class="ni"><img class="lg" src="${LOGO(id)}" alt="" draggable="false"><span class="nm">${nomeDe(FORMAS, id)}<small>Cartão de crédito</small></span></span><strong class="num">${brl(r.porForma[id] || 0)}</strong><i class="chip"></i><svg class="cl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 7c2 3 2 7 0 10M12 5c3 4 3 10 0 14M16 3c4 5 4 13 0 18"/></svg>${((cfg.cartoes || {})[id] || {}).final ? `<span class="dg">•••• •••• •••• ${esc(cfg.cartoes[id].final)}</span>` : ''}</div>`).join('');
   box.style.marginBottom = '12px'; detalhe();
 }
 function detalhe() {
@@ -341,7 +349,7 @@ function detalhe() {
   const pc = lim ? Math.min(100, v / lim * 100) : 0;
   $('#cartDet').innerHTML = `<div class="det"><div class="cab"><button type="button" class="seta" data-seta="-1" aria-label="Cartão anterior">‹</button><div class="nm"><strong>${nomeDe(FORMAS, id)}</strong><small>Cartão de crédito${c.final ? ' · •••• ' + esc(c.final) : ''}</small></div><button type="button" class="seta" data-seta="1" aria-label="Próximo cartão">›</button></div>
     <div class="muted" style="margin-top:10px">Fatura atual</div><div class="val num">${brl(v)}</div>
-    ${lim ? `<div class="bar"><i style="width:${pc}%"></i></div><div class="muted" style="margin-top:6px">${Math.round(pc)}% do limite de ${brl(lim)} · disponível ${brl(Math.max(0, lim - v))}</div>` : '<div class="muted">Coloque o limite deste cartão em Ajustes para ver a barra e o valor disponível.</div>'}</div>`;
+    ${lim ? `<div class="bar"><i style="width:${pc}%"></i></div><div class="muted" style="margin-top:6px">${Math.round(pc)}% do limite de ${brl(lim)} · disponível ${brl(Math.max(0, lim - v))}</div>` : ''}</div>`;
 }
 $('#cartDet').addEventListener('click', e => {
   const b = e.target.closest('[data-seta]'); if (!b) return;
@@ -376,7 +384,7 @@ $('#cartDet').addEventListener('click', e => {
 /* ---------- tela ---------- */
 function render() {
   const r = resumo(mes), [y, mm] = mes.split('-');
-  $('#mesLabel').textContent = new Date(+y, +mm - 1, 1).toLocaleDateString('pt-BR', {month:'long', year:'numeric'});
+  $('#mesLabel').textContent = new Date(+y, +mm - 1, 1).toLocaleDateString('pt-BR', {month:'long', year:'numeric'}).replace(/^./, c => c.toUpperCase());
   const s = $('#saldo'); contar(s, r.saldo); s.className = 'big num ' + (r.saldo < 0 ? 'bad' : 'ok');
   const p = $('#saldoPill'); p.textContent = r.saldo < 0 ? 'No vermelho' : 'No azul'; p.className = 'pill ' + (r.saldo < 0 ? 'bad' : 'ok');
   $('#rows').innerHTML = [
@@ -425,9 +433,9 @@ function render() {
   const pt = (a, rr) => [21 + rr * Math.cos(a), 21 + rr * Math.sin(a)];
   let ang = -Math.PI / 2;
   $('#pizza').innerHTML = tot ? `<div class="pie2"><svg viewBox="0 0 42 42" role="img" aria-label="Gastos por categoria">${fat.map(([, v], i) => {
-      const f = v / tot, a2 = ang + f * Math.PI * 2, [x1, y1] = pt(ang, 20), [x2, y2] = pt(a2, 20), [lx, ly] = pt((ang + a2) / 2, 12.5);
-      const d = f > .999 ? `<circle cx="21" cy="21" r="20" fill="${cores[i]}"/>` : `<path d="M21 21L${x1} ${y1}A20 20 0 ${f > .5 ? 1 : 0} 1 ${x2} ${y2}Z" fill="${cores[i]}" stroke="#0e211a" stroke-width=".6"/>`;
-      ang = a2; return d + (f >= .06 ? `<text x="${lx}" y="${ly}" text-anchor="middle" dominant-baseline="central" font-size="3.4" font-weight="700" fill="#06251a">${Math.round(f * 100)}%</text>` : '');
+      const f = v / tot, a2 = ang + f * Math.PI * 2, [x1, y1] = pt(ang, 20), [x2, y2] = pt(a2, 20), [lx, ly] = pt((ang + a2) / 2, 13);
+      const d = f > .999 ? `<circle cx="21" cy="21" r="20" fill="${cores[i]}"/>` : `<path d="M21 21L${x1} ${y1}A20 20 0 ${f > .5 ? 1 : 0} 1 ${x2} ${y2}Z" fill="${cores[i]}" stroke="${cores[i]}" stroke-width=".5" stroke-linejoin="round"/>`;
+      ang = a2; return d + (f >= .06 ? `<text x="${lx}" y="${ly}" text-anchor="middle" dy="1.2" font-size="3.4" font-weight="700" fill="#06251a">${Math.round(f * 100)}%</text>` : '');
     }).join('')}</svg></div><div>${fat.map(([id, v], i) => `<div class="cat"><span class="ico" style="background:${cores[i]}33">${EMO[id] || '📦'}</span><span class="n">${id === '_' ? 'Outras' : esc(catNome(id))}<small>${Math.round(v / tot * 100)}% dos gastos</small></span><strong class="num">${brl(v)}</strong></div>`).join('')}</div>` : '<p class="muted">Sem gastos neste mês.</p>';
 
   // meta: valor guardado, prazo e quanto guardar por mês
@@ -440,7 +448,8 @@ function render() {
       prazo = falta > 0 ? `Faltam ${meses} ${meses === 1 ? 'mês' : 'meses'} · guardar ${brl(falta / meses)} por mês` : 'Meta batida';
     }
     $('#meta').innerHTML = `<div class="sonho"><span class="pc">${Math.round(pc)}%</span><div class="muted">${esc(m.nome || 'Minha meta')}</div><div class="num" style="font-size:26px;font-weight:600;margin:4px 0">${brl(m.alvo)}</div><div class="bar"><i style="width:${pc}%"></i></div><div class="muted" style="margin-top:6px">${brl(m.guardado || 0)} guardados · ${prazo}</div></div>`;
-  } else $('#meta').innerHTML = '<p class="muted">Defina uma meta em Ajustes: nome, valor, quanto já guardou e até quando.</p>';
+  } else $('#meta').innerHTML = '';
+  $('#metaBox').hidden = !(m.alvo > 0);
 
   $('#extTiles').innerHTML = `<div class="tile"><small>Entradas</small><b class="num ok">${brl(r.ent)}</b></div><div class="tile"><small>Saídas</small><b class="num bad">${brl(Math.max(0, r.ent - r.saldo))}</b></div>`;
   let diaAnt = null;
@@ -454,7 +463,7 @@ function render() {
 
   const pend = txs.filter(t => !t.ok).length;
   $('#sync').textContent = !cfg.sheetUrl ? 'Planilha não ligada (veja Ajustes). Os lançamentos ficam só neste celular.'
-    : pend ? `Planilha: ${pend} ${pend === 1 ? 'item' : 'itens'} para enviar.` : plan[mes] ? 'Planilha: em dia com a aba do mês.' : 'Planilha: sem aba deste mês (ou layout antigo); mostrando só o que foi lançado aqui.';
+    : pend ? `Planilha: ${pend} ${pend === 1 ? 'item' : 'itens'} para enviar.` : plan[mes] ? '' : 'Planilha: sem aba deste mês (ou layout antigo); mostrando só o que foi lançado aqui.';
 }
 
 /* ---------- lançamento: rascunho, projeção do teto, salvar ---------- */
