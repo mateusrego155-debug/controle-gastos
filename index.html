@@ -108,7 +108,7 @@ button:active{transform:scale(.96)}
 .cx[data-c="bradesco"]{background-image:radial-gradient(120% 90% at 100% 0,rgba(255,255,255,.28),transparent 55%),linear-gradient(135deg,rgba(255,255,255,.16),rgba(0,0,0,.28)),linear-gradient(105deg,#d9143c 0%,#a8306a 50%,#3b3f9e 100%)!important}
 .cx::before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.22) 45%,transparent 60%);transform:translateX(-30%)}
 .cx.arrasta::before{transform:translateX(30%)}
-.cx::before{transition:transform .5s ease}
+.cx::before{transition:transform .5s ease;opacity:0}.cx.brilha::before,.cx.arrasta::before{opacity:1}
 .cx .chip{position:absolute;left:18px;top:74px;width:38px;height:28px;border-radius:6px;background:linear-gradient(135deg,#f6e3a1,#c9a24a 55%,#f1d98a);box-shadow:inset 0 0 0 1px rgba(0,0,0,.25);overflow:hidden}
 .cx .chip::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent 32%,rgba(0,0,0,.3) 33%,transparent 35%,transparent 65%,rgba(0,0,0,.3) 66%,transparent 68%),linear-gradient(0deg,transparent 45%,rgba(0,0,0,.3) 46%,transparent 54%)}
 .cx .cl{position:absolute;left:68px;top:76px;width:24px;height:24px;opacity:.85}
@@ -121,7 +121,7 @@ button:active{transform:scale(.96)}
 .cx.sel .fl{display:block;position:absolute;left:18px;top:62px;font-size:12px;opacity:.85}
 .cx.sel .num{position:absolute;left:18px;top:78px;margin:0;font-size:30px;line-height:1.1;animation:fadeN .6s ease}
 .cx.sel .bar2{display:block;position:absolute;left:18px;right:18px;bottom:16px;height:6px;border-radius:4px;background:rgba(255,255,255,.28);overflow:hidden}
-.cx .bar2 b{display:block;height:100%;background:#fff;border-radius:4px}
+.cx .bar2 b{display:block;height:100%;width:0;background:#fff;border-radius:4px;transition:width 1.2s cubic-bezier(.22,1,.36,1) .5s}.cx.sel .bar2 b{width:var(--p)}
 @keyframes fadeN{from{opacity:0}to{opacity:1}}
 .cx .ni{display:flex;align-items:center;gap:10px}
 .cx .nm{line-height:1.15}
@@ -377,7 +377,7 @@ function aplica(anim) {
 function desenhaCartoes(r, COR) {
   ultR = r; ultCor = COR;
   const box = $('#cartoes');
-  box.innerHTML = IDS.map(id => `<div class="cx" data-c="${id}" style="background-color:${COR[id]}"><span class="ni"><img class="lg" src="${LOGO(id)}" alt="" draggable="false"><span class="nm">${nomeDe(FORMAS, id)}<small>Cartão de crédito</small></span></span><span class="fl">Fatura atual</span><strong class="num">${brl(r.porForma[id] || 0)}</strong><i class="bar2"><b style="width:${(+((cfg.cartoes || {})[id] || {}).limite) ? Math.min(100, (r.porForma[id] || 0) / +cfg.cartoes[id].limite * 100) : 0}%"></b></i><i class="chip"></i><svg class="cl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 7c2 3 2 7 0 10M12 5c3 4 3 10 0 14M16 3c4 5 4 13 0 18"/></svg>${((cfg.cartoes || {})[id] || {}).final ? `<span class="dg"><i>••••</i> ${esc(cfg.cartoes[id].final)}</span>` : ''}</div>`).join('');
+  box.innerHTML = IDS.map(id => `<div class="cx" data-c="${id}" style="background-color:${COR[id]}"><span class="ni"><img class="lg" src="${LOGO(id)}" alt="" draggable="false"><span class="nm">${nomeDe(FORMAS, id)}<small>Cartão de crédito</small></span></span><span class="fl">Fatura atual</span><strong class="num">${brl(r.porForma[id] || 0)}</strong><i class="bar2"><b style="--p:${(+((cfg.cartoes || {})[id] || {}).limite) ? Math.min(100, (r.porForma[id] || 0) / +cfg.cartoes[id].limite * 100) : 0}%"></b></i><i class="chip"></i><svg class="cl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 7c2 3 2 7 0 10M12 5c3 4 3 10 0 14M16 3c4 5 4 13 0 18"/></svg>${((cfg.cartoes || {})[id] || {}).final ? `<span class="dg"><i>••••</i> ${esc(cfg.cartoes[id].final)}</span>` : ''}</div>`).join('');
   box.style.marginBottom = '12px';
   if (!saindo && !arrastando) aplica(false);
   detalhe();
@@ -386,7 +386,7 @@ function detalhe() {
   const r = ultR, d = $('#detIn'); if (!r || !aberto || !painel) return;
   const id = aberto, c = (cfg.cartoes || {})[id] || {}, v = r.porForma[id] || 0, lim = +c.limite || 0, pc = lim ? Math.min(100, v / lim * 100) : 0;
   const its = r.l.filter(t => t.forma === id && t.tipo !== 'entrada'), maior = its.reduce((a, t) => t.valor > a.valor ? t : a, {valor: 0});
-  d.innerHTML = `<div class="cab"><button type="button" class="seta" data-volta aria-label="Voltar a todos os cartões">‹</button><div class="nm"><strong>${nomeDe(FORMAS, id)}</strong><small>Cartão de crédito${c.final ? ' · •••• ' + esc(c.final) : ''}</small></div></div>
+  d.innerHTML = `<div class="cab"><div class="nm"><strong>${nomeDe(FORMAS, id)}</strong><small>Cartão de crédito${c.final ? ' · •••• ' + esc(c.final) : ''}</small></div></div>
     ${lim ? `<div class="muted" style="margin-top:10px">${Math.round(pc)}% do limite de ${brl(lim)}</div>` : ''}
     <div class="tiles" style="margin-top:12px"><div class="tile"><small>Compras na fatura</small><b>${its.length}</b></div><div class="tile"><small>${lim ? 'Disponível' : 'Maior compra'}</small><b class="num">${brl(lim ? Math.max(0, lim - v) : maior.valor)}</b></div></div>
     ${lim && maior.valor ? `<div class="muted" style="margin-top:10px">Maior compra: ${esc(maior.desc)} · ${brl(maior.valor)}</div>` : ''}
