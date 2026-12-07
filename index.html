@@ -374,10 +374,16 @@ function aplica(anim) {
   });
   if (!anim) { void box.offsetHeight; box.classList.remove('sem'); }
 }
+function pctBar(r, id) {
+  const v = r.porForma[id] || 0, lim = +((cfg.cartoes || {})[id] || {}).limite || 0;
+  if (lim) return Math.min(100, v / lim * 100);
+  const tot = IDS.reduce((a, k) => a + (r.porForma[k] || 0), 0); // sem limite: fatia do total dos cartões
+  return tot ? Math.max(4, v / tot * 100) : 0;
+}
 function desenhaCartoes(r, COR) {
   ultR = r; ultCor = COR;
   const box = $('#cartoes');
-  box.innerHTML = IDS.map(id => `<div class="cx" data-c="${id}" style="background-color:${COR[id]}"><span class="ni"><img class="lg" src="${LOGO(id)}" alt="" draggable="false"><span class="nm">${nomeDe(FORMAS, id)}<small>Cartão de crédito</small></span></span><span class="fl">Fatura atual</span><strong class="num">${brl(r.porForma[id] || 0)}</strong><i class="bar2"><b style="--p:${(+((cfg.cartoes || {})[id] || {}).limite) ? Math.min(100, (r.porForma[id] || 0) / +cfg.cartoes[id].limite * 100) : 0}%"></b></i><i class="chip"></i><svg class="cl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 7c2 3 2 7 0 10M12 5c3 4 3 10 0 14M16 3c4 5 4 13 0 18"/></svg>${((cfg.cartoes || {})[id] || {}).final ? `<span class="dg"><i>••••</i> ${esc(cfg.cartoes[id].final)}</span>` : ''}</div>`).join('');
+  box.innerHTML = IDS.map(id => `<div class="cx" data-c="${id}" style="background-color:${COR[id]}"><span class="ni"><img class="lg" src="${LOGO(id)}" alt="" draggable="false"><span class="nm">${nomeDe(FORMAS, id)}<small>Cartão de crédito</small></span></span><span class="fl">Fatura atual</span><strong class="num">${brl(r.porForma[id] || 0)}</strong><i class="bar2"><b style="--p:${pctBar(r, id)}%"></b></i><i class="chip"></i><svg class="cl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 7c2 3 2 7 0 10M12 5c3 4 3 10 0 14M16 3c4 5 4 13 0 18"/></svg>${((cfg.cartoes || {})[id] || {}).final ? `<span class="dg"><i>••••</i> ${esc(cfg.cartoes[id].final)}</span>` : ''}</div>`).join('');
   box.style.marginBottom = '12px';
   if (!saindo && !arrastando) aplica(false);
   detalhe();
